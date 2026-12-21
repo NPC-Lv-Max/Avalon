@@ -4,4 +4,4 @@
 
 อ่าน [คำสั่งประจำโปรเจกต์](AGENTS.md) และ [บันทึกส่งต่องาน](HANDOFF.md) ก่อนเริ่มงานทุกครั้ง
 
-GitHub ที่กำหนดไว้คือ https://github.com/NPC-Lv-Max/avalon (Public) สาขา main
+GitHub ที่กำหนดไว้คือ https://github.com/NPC-Lv-Max/Avalon (Public) สาขา main
