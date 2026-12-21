@@ -2,34 +2,66 @@
 <html lang="th">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d1825">
+<meta name="theme-color" content="#0a1521">
 <title>Avalon · คืนแห่งจอกศักดิ์สิทธิ์</title>
 <link rel="stylesheet" href="table.css">
+<body data-phase="intro">
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <path id="book" d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>
+    <path id="cards" d="M8 4h12v17H8zM6 5 2 6.5l3.5 13m8.5-11 2.5 4-2.5 4-2.5-4z"/>
+    <path id="group" d="M8 20v-2a4 4 0 0 1 8 0v2m-13 0v-1a5 5 0 0 1 3-5m15 6v-1a5 5 0 0 0-3-5M12 4a3.5 3.5 0 1 0 .01 0M6 6a3 3 0 0 0 0 6m12-6a3 3 0 0 1 0 6"/>
+    <path id="ballot" d="M12 2a10 10 0 1 0 .01 0M7 12l3 3 7-7"/>
+    <path id="grail" d="M5 4h14q-1 11-7 11T5 4ZM12 15v5m-4 0h8M5 7H2q0 5 5 5m12-5h3q0 5-5 5"/>
+    <path id="sealIcon" d="M12 2l7 9-7 11-7-11zM5 11h14M2 3l3 3m14 0 3-3M2 20l3-3m14 0 3 3"/>
+    <path id="corner" d="M0 0h84L45 3H21L3 21v24L0 84ZM8 8v18l9-9 9-9zM4 4l4 4m-3 29q12-30 32-32M24 9l22-1M9 24 8 46"/>
+  </defs>
+</svg>
+<svg class="hills" viewBox="0 0 1500 400" preserveAspectRatio="none" aria-hidden="true">
+  <path fill="#243752" d="M0 5 120 71 183 61 291 94 430 122 570 102 681 180 830 159 1002 222 1184 163 1218 167 1284 141 1328 149 1440 98 1500 66V400H0Z"/>
+  <path fill="#17293f" d="M0 109 83 126 158 173 267 150 430 231 550 152 712 212 871 183 1000 246 1120 214 1180 221 1240 175 1350 208 1450 125 1500 139V400H0Z"/>
+  <path fill="#0b1c2e" d="M0 154 120 210 193 217 400 282 605 240 782 305 892 259 1026 284 1272 232 1320 245 1500 172V400H0Z"/>
+</svg>
 <main>
 <header>
-  <div class="brand"><svg viewBox="0 0 42 50" aria-hidden="true"><path d="M21 2 25 9 21 32 17 9Z M3 19Q21 23 39 19L35 25 24 25 21 45 18 25 7 25Z" fill="currentColor"/><path d="M7 8Q2 35 21 39Q40 35 35 8M2 33L21 47 40 33" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>AVALON</div>
-  <div class="motto">สภาใต้แสงจันทร์</div>
-  <nav>
-    <button id="private" hidden>บทบาท</button>
-    <button id="log" aria-label="บันทึกสภา" title="บันทึกสภา"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg></button>
-    <button id="sound" aria-label="ปิดเสียง" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="on" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg></button>
-    <button id="settings" aria-label="วิธีเล่นและตั้งค่า" title="วิธีเล่นและตั้งค่า"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <div class="brand">
+    <svg viewBox="0 0 52 58" aria-hidden="true">
+      <path fill="currentColor" d="M26 0 31 11 26 31 21 11zM7 18q19 6 38 0l-5 6-11 2-3 26-3-26-11-2z"/>
+      <path stroke="currentColor" stroke-width="1.6" fill="none" d="M5 11Q0 37 26 43Q52 37 47 11L36 19M5 11l11 8M2 33Q6 43 26 55Q46 43 50 33"/>
+      <path fill="currentColor" d="M12 5l3 5-3 4-3-4zm28 0 3 5-3 4-3-4z"/>
+    </svg>AVALON
+  </div>
+  <div id="steps" aria-label="ลำดับการเล่น"></div>
+  <nav aria-label="เมนูเกม">
+    <button id="private" hidden aria-label="ดูบทบาทลับ" title="ดูบทบาทลับ"><svg viewBox="0 0 24 24"><use href="#cards"/></svg></button>
+    <button id="log" aria-label="บันทึกสภา" title="บันทึกสภา"><svg viewBox="0 0 24 24"><use href="#book"/></svg></button>
+    <button id="speed" aria-label="สลับความเร็วแอนิเมชัน" title="ความเร็วแอนิเมชัน" aria-pressed="false">1×</button>
+    <button id="sound" title="ปิดเสียง" aria-label="ปิดเสียง" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="on" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg></button>
+    <button id="settings" aria-label="วิธีเล่นและตั้งค่า" title="วิธีเล่นและตั้งค่า"><svg viewBox="0 0 24 24"><path d="m10 2-.6 2.5-2 1.2L5 5 2.8 8.7l1.8 1.8v3L2.8 15.3 5 19l2.4-.7 2 1.2L10 22h4l.6-2.5 2-1.2 2.4.7 2.2-3.7-1.8-1.8v-3l1.8-1.8L19 5l-2.4.7-2-1.2L14 2Z"/><circle cx="12" cy="12" r="3.4"/></svg></button>
   </nav>
 </header>
-<div id="steps"></div>
-<div id="stage">
-  <img id="council" src="../art/council/5.png" alt="ผู้เล่นห้าคนนั่งล้อมแผนที่">
-  <div id="poses"></div>
-  <img id="sanctuary" src="../art/council/shrine.png" alt="วิหารกลางน้ำ">
-  <div id="aura"></div>
-  <div id="seats"></div>
-  <div id="center"></div>
-  <div id="sword"></div>
-</div>
-<div id="voices"></div>
-<div id="dock"></div>
+<section class="spread" aria-label="โต๊ะเล่น">
+  <div class="illustration">
+    <div id="stage">
+      <img id="council" src="../art/council/5.png" alt="สภาห้าคน เอลดันในผ้าคลุมสีงาช้างอยู่ด้านซ้าย">
+      <div id="poses"></div>
+      <img id="sanctuary" src="../art/council/shrine.png" alt="วิหารกลางน้ำ">
+      <div id="aura"></div>
+      <div id="seats"></div>
+      <div id="center"></div>
+      <div id="sword"></div>
+    </div>
+    <svg class="corner" viewBox="0 0 84 84" aria-hidden="true"><use href="#corner"/></svg>
+    <svg class="corner right" viewBox="0 0 84 84" aria-hidden="true"><use href="#corner"/></svg>
+    <div id="purse"></div>
+  </div>
+  <section class="script" aria-label="ตาของคุณ">
+    <div id="frontispiece" aria-hidden="true"></div>
+    <div id="dock" aria-live="polite" aria-atomic="true"></div>
+    <div id="voices"></div>
+  </section>
+</section>
 <div id="message" role="status"></div>
-<footer><span>รอบทดลอง · คุณกับผู้เล่นจำลอง 4 คน</span><button id="speed" aria-pressed="false">ความเร็ว ×1</button></footer>
 </main>
 <dialog aria-labelledby="heading">
   <div class="row"><h2 id="heading"></h2><button aria-label="ปิด" id="close">×</button></div>
@@ -41,4 +73,5 @@
 <script src="coins.js"></script>
 <script src="cards.js"></script>
 <script src="play.js"></script>
+</body>
 </html>

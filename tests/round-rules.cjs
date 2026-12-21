@@ -21,4 +21,30 @@ for (const size of [1, 2])
   }
 assert.ok(!R.accept([true, true, false, false, false]));
 assert.ok(R.accept([true, true, false, false, true]));
-console.log('round rules OK');
+
+// Compare every prefix with all possible endings. These are possible scores,
+// not equiprobable simulations of how real people will play.
+let paths = [[]];
+for (let night = 0; night < 5; night++) {
+  paths = paths.flatMap((path) => [0, 1, 2].map((gain) => [...path, gain]));
+}
+assert.equal(paths.length, 243);
+const sum = (values) => values.reduce((total, value) => total + value, 0);
+for (const path of paths) {
+  for (let n = 0; n <= 5; n++) {
+    const prefix = path.slice(0, n);
+    const endings = paths.filter((p) => prefix.every((score, i) => p[i] === score));
+    const reachable = endings.some((p) => sum(p) >= 6);
+    const secured = endings.every((p) => sum(p) >= 6);
+    const status = R.wardStatus(prefix);
+    assert.equal(status.outcome, secured ? 'secured' : reachable ? 'open' : 'unreachable');
+    assert.equal(status.needed, Math.max(0, 6 - sum(prefix)));
+    assert.equal(status.nightsLeft, 5 - n);
+  }
+}
+assert.equal(R.wardStatus([1, 1, 1, 1, 1]).outcome, 'unreachable');
+assert.equal(R.wardStatus([1, 1, 1, 1, 2]).outcome, 'secured');
+for (const bad of [[3], [-1], [1.5], ['2'], [0, 1, 0, 1, 0, 1]]) {
+  assert.throws(() => R.wardStatus(bad), RangeError);
+}
+console.log('round rules OK, including 243 score paths');

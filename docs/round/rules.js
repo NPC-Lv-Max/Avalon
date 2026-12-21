@@ -66,7 +66,21 @@ const RoundRules = (() => {
       }),
     );
   }
+  // The demo passes one score. A full match can check each prefix without
+  // tying scoring to the number of rejected proposals or the player's role.
+  function wardStatus(gains) {
+    const goal = 6;
+    const nightsLeft = 5 - gains.length;
+    if (nightsLeft < 0 || !gains.every((gain) => [0, 1, 2].includes(gain))) {
+      throw new RangeError('Expected up to five nights with 0, 1 or 2 energy each');
+    }
+    const energy = gains.reduce((total, gain) => total + gain, 0);
+    const needed = Math.max(0, goal - energy);
+    const outcome = needed === 0 ? 'secured' : needed > 2 * nightsLeft ? 'unreachable' : 'open';
+    return { goal, energy, needed, nightsLeft, outcome };
+  }
   return {
+    wardStatus,
     deal,
     testimony,
     enemy,

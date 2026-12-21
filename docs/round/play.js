@@ -27,18 +27,46 @@ const clips = [
   '63% 0,82% 0,82% 51%,63% 51%',
   '82% 0,100% 0,100% 85%,79% 85%,79% 55%,82% 51%',
 ];
+// Reuse the same illustration for speech and party portraits, even when
+// #council holds a data URI in the offline edition.
+const portraits = document.createElement('style');
+portraits.textContent = '.portrait { background-image:url("' + $('#council').src + '") }';
+document.head.append(portraits);
+const portrait = (i) => '<span class="portrait p' + i + '" aria-hidden="true"></span>';
+const icon = (id) =>
+  '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#' + id + '"/></svg>';
 const quotes = () =>
   game.clues
     .map(
       ({ speaker, target, accuse }) =>
+        '<div class="speech">' +
+        portrait(speaker) +
         '<div><b>' +
         names[speaker] +
-        '</b> “' +
+        '</b> <span>“' +
         (accuse ? 'ระวัง' + names[target] + ' ไว้ให้ดี' : 'ข้าไว้ใจ' + names[target]) +
-        '”</div>',
+        '”</span></div></div>',
     )
     .join('');
+const stepIcons = ['cards', 'group', 'ballot', 'grail', 'sealIcon'];
 const steps = ['รับบท', 'เลือกทีม', 'ลงมติ', 'ทำพิธี', 'เปิดผล'];
+const purse = $('#purse');
+const etching = Array.from(
+  { length: 60 },
+  (_, i) =>
+    '<path transform="rotate(' +
+    i * 6 +
+    ' 100 100)" d="M100 28V' +
+    (i % 5 === 0 ? 5 : i % 2 ? 20 : 12) +
+    '"/>',
+).join('');
+$('#frontispiece').innerHTML =
+  '<svg viewBox="0 0 200 200" fill="none" stroke="currentColor">' +
+  '<circle cx="100" cy="100" r="65"/><circle cx="100" cy="100" r="68" stroke-dasharray="1 5"/>' +
+  etching +
+  '</svg><span>' +
+  Relics.cup +
+  '</span>';
 const ritual = () => (game.size === 1 ? 'พิธีเล็ก' : 'พิธีใหญ่');
 const card = (kind = 'back', cls = '') => '<span class="card ' + cls + '">' + Cards.art(kind) + '</span>';
 const primary = (label, id = 'next') => '<button class="primary" id="' + id + '">' + label + '</button>';
@@ -75,9 +103,12 @@ async function lock(fn) {
 function button(id, fn) {
   $(id).onclick = () => lock(fn);
 }
-function update(title, body, actions = '', tip = '') {
+function update(title, body, actions = '', tip = '', kicker = '') {
+  const refocus = dock.contains(document.activeElement) || purse.contains(document.activeElement);
   dock.innerHTML =
-    '<div class="copy"><h1 tabindex="-1">' +
+    '<div class="copy">' +
+    (kicker ? '<div class="kicker">' + kicker + '</div>' : '') +
+    '<h1 tabindex="-1">' +
     title +
     '</h1><p>' +
     body +
@@ -86,23 +117,42 @@ function update(title, body, actions = '', tip = '') {
     '</div><div class="actions">' +
     actions +
     '</div>';
-  dock.querySelector('h1').setAttribute('aria-live', 'polite');
+  if (refocus) dock.querySelector('h1').focus({ preventScroll: true });
 }
 function phase(key, step) {
   game.phase = key;
-  $('#voices').innerHTML = ['nominate', 'size', 'vote'].includes(key) ? quotes() : '';
+  if (key !== 'nominate') purse.replaceChildren();
+  $('#voices').innerHTML = ['nominate', 'vote'].includes(key)
+    ? '<div class="asideTitle">คำให้การ <small>ผู้ทรยศอาจโกหก</small></div>' +
+      quotes() +
+      '<button id="recall">' +
+      icon('book') +
+      ' ดูคำให้การ</button>'
+    : '';
+  if ($('#recall')) $('#recall').onclick = () => $('#log').click();
   document.body.dataset.phase = key;
   $('#steps').innerHTML = steps
     .map(
-      (s, i) => '<span ' + (i === step ? 'class="current" aria-current="step"' : '') + '>' + s + '</span>',
+      (s, i) =>
+        '<span ' +
+        (i === step ? 'class="current" aria-current="step"' : i < step ? 'class="done"' : '') +
+        '>' +
+        icon(stepIcons[i]) +
+        s +
+        '</span>',
     )
     .join('');
   $('#private').hidden = !game.seen;
+  $('#log').hidden = !game.seen;
+  const atShrine = step > 2 && (key !== 'finish' || stage.classList.contains('away'));
+  $('#council').setAttribute('aria-hidden', atShrine);
+  $('#sanctuary').setAttribute('aria-hidden', !atShrine);
 }
 function pop(heading, html) {
   $('#heading').textContent = heading;
   $('#detail').innerHTML = html;
   dialog.showModal();
+  dialog.scrollTop = 0;
 }
 function roleText() {
   const role = game.players[0];
@@ -144,14 +194,17 @@ function drawSeats(showVotes = false) {
     seat.disabled = !pick;
     seat.className = 'seat' + (on ? ' selected' : '') + (pick ? ' pickable' : '');
     seat.setAttribute('aria-pressed', on);
+    seat.setAttribute(
+      'aria-label',
+      (i === 0 ? 'คุณ · ' : '') +
+        names[i] +
+        (showVotes ? (game.votes[i] ? ' เห็นชอบ' : ' คัดค้าน') : on ? ' อยู่ในทีม' : ''),
+    );
     $('#poses').children[i].classList.toggle('chosen', on);
-    socket(i).innerHTML = showVotes
-      ? Coins.face(game.votes[i] ? 'yes' : 'no')
-      : on
-        ? Coins.face('team')
-        : '';
-    seat.querySelector('strong').textContent =
-      (showVotes ? (game.votes[i] ? '✓ ' : '× ') : '') + (i === 0 ? 'คุณ' : names[i]);
+    socket(i).innerHTML = showVotes ? Coins.face(game.votes[i] ? 'yes' : 'no') : on ? Coins.face('team') : '';
+    seat.querySelector('strong').textContent = i === 0 ? 'คุณ' : names[i];
+    if (showVotes) seat.dataset.vote = game.votes[i] ? 'yes' : 'no';
+    else delete seat.dataset.vote;
   });
 }
 function setLeader(i) {
@@ -217,6 +270,10 @@ async function turn(el, kind) {
 // Aim at either a person's portrait or their place on the table. Short flicks
 // project the last stroke along its velocity. Taps use the same release handler.
 function aim(x, y, vx, vy, origin) {
+  // A release over a name belongs to that seat even when a neighbouring
+  // coin is closer. The dragged copy has pointer-events disabled.
+  const direct = document.elementFromPoint(x, y)?.closest('.seat');
+  if (direct) return seats.indexOf(direct) || -1;
   const rect = stage.getBoundingClientRect();
   const candidates = seats.slice(1).map((s, k) => {
     const i = k + 1,
@@ -233,7 +290,7 @@ function aim(x, y, vx, vy, origin) {
     return { i, distance, alignment };
   });
   const nearest = candidates.sort((a, b) => a.distance - b.distance)[0];
-  if (nearest.distance < Math.max(40, rect.width * 0.11)) return nearest.i;
+  if (nearest.distance < Math.max(26, rect.width * 0.083)) return nearest.i;
   if (vy < -0.24 && origin.y - y > 28) {
     const best = candidates.sort((a, b) => b.alignment - a.alignment)[0];
     if (best.alignment > 0.91) return best.i;
@@ -246,6 +303,10 @@ function atCup(x, y) {
     Math.abs(x - r.left - r.width / 2) < r.width * 0.72 &&
     Math.abs(y - r.top - r.height * 0.34) < r.height * 0.76
   );
+}
+function onTable(x, y) {
+  const r = stage.getBoundingClientRect();
+  return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
 }
 function drag(el, kind, onRelease) {
   el.dataset.gesture = '';
@@ -317,7 +378,9 @@ function drag(el, kind, onRelease) {
           toast('วางการ์ดบนจอก หรือแตะไพ่เพื่อส่ง');
           return lock(() => floatObject(card(el.id), { x, y, size: origin.size }, origin, 240, -8));
         }
-      } else if (kind !== 'flip' && y0 - y < 24) return toast('ปัดขึ้นหรือแตะเพื่อส่ง');
+      } else if (kind !== 'flip' && y0 - y < 24 && !onTable(x, y)) {
+        return toast('ลากไปที่โต๊ะ ปัดขึ้น หรือแตะเพื่อส่ง');
+      }
       lock(() => onRelease({ x, y, size: origin.size, vx, vy, over }));
     }
     el.onpointermove = move;
@@ -352,10 +415,12 @@ function intro(preference = 'random') {
     '</button>';
   update(
     'คืนแห่งจอกศักดิ์สิทธิ์',
-    'ห้าคน หนึ่งพิธี มีผู้ทรยศสองคนแฝงตัวอยู่',
-    primary('แจกไพ่บทบาท'),
-    'เล่นเป็นเอลดัน อัศวินผ้าคลุมงาช้างทางซ้าย',
+    'สองผู้ทรยศแฝงตัวในสภา<br>คืนนี้คุณจะฝากจอกไว้กับใคร',
+    primary('แจกไพ่บทบาท') + '<button id="guide">' + icon('book') + 'วิธีเล่น</button>',
+    '',
+    'รอบฝึก &nbsp;·&nbsp; คุณกับบอต 4 คน',
   );
+  $('#guide').onclick = guide;
   button('#next', deal);
   button('.pile', deal);
 }
@@ -380,15 +445,23 @@ async function deal() {
   drawSeats();
   phase('flip', 0);
   update(
-    'ไพ่ของคุณ',
-    'แตะหรือปัดไพ่เพื่อเปิดดูบทบาทลับ',
+    'เปิดไพ่ของคุณ',
+    'แตะหรือปัดไพ่เพื่อดูบทบาทลับ',
     '<button aria-label="พลิกไพ่" id="mycard" class="card titlecard">' + Cards.art('back') + '</button>',
+    '',
+    'คุณคือเอลดัน · ผ้าคลุมขาวทางซ้าย',
   );
   drag($('#mycard'), 'flip', async () => {
     await turn($('#mycard'), game.players[0]);
     game.seen = true;
     phase('role', 0);
-    update(roles[game.players[0]], roleText(), card(game.players[0], 'titlecard') + primary('รับดาบผู้นำ'));
+    update(
+      roles[game.players[0]],
+      roleText(),
+      card(game.players[0], 'titlecard') + primary('รับดาบผู้นำ'),
+      '',
+      'บทบาทลับของคุณ',
+    );
     button('#next', async () => {
       game.team = [0];
       setLeader(0);
@@ -413,21 +486,35 @@ function nominate() {
   const n = 3 - game.team.length;
   const coins = Array.from(
     { length: n },
-    () =>
-      '<button class="coin token" aria-label="โยนเหรียญเลือกเพื่อน">' + Coins.face('team') + '</button>',
+    () => '<button class="coin token" aria-label="โยนเหรียญเลือกเพื่อน">' + Coins.face('team') + '</button>',
   ).join('');
+  purse.innerHTML = coins;
+  const party = Array.from({ length: 3 }, (_, slot) => {
+    const i = game.team[slot];
+    if (i === undefined) return '<span class="member"><i>?</i>รอเลือก</span>';
+    const face = portrait(i) + (i === 0 ? 'คุณ' : names[i]);
+    return i === 0
+      ? '<span class="member">' + face + '</span>'
+      : '<button class="member" data-return="' +
+          i +
+          '" aria-label="เรียกเหรียญคืนจาก' +
+          names[i] +
+          '">' +
+          face +
+          '</button>';
+  }).join('');
   update(
-    n ? 'โยนเหรียญเลือกเพื่อน' : 'ทีมพร้อมแล้ว',
-    n ? 'ลากหรือปัดเหรียญทองไปที่คนบนโต๊ะ หรือแตะชื่อได้เลย' : list(game.team),
-    (n ? '<div class="hand">' + coins + '</div>' : '') + primary('เลือกพิธี'),
-    'ผู้ทรยศอาจโกหก · ทีม ' +
-      game.team.length +
-      '/3 คน' +
-      (n < 2 ? ' · แตะคนที่เลือกเพื่อเรียกเหรียญคืน' : ''),
+    n ? 'เลือกอีก ' + n + ' คน' : 'ทีมพร้อมแล้ว',
+    n ? 'โยนเหรียญให้คนที่ไว้ใจ หรือแตะชื่อบนโต๊ะ' : 'แตะคนในทีมเพื่อเรียกเหรียญคืน',
+    '<div class="party">' + party + '</div>' + (n ? '' : primary('เลือกพิธี')),
+    '',
+    'คุณเป็นผู้นำ · ทีม ' + game.team.length + '/3 คน',
   );
-  $('#next').disabled = n !== 0;
-  button('#next', chooseSize);
-  dock.querySelectorAll('.coin').forEach((el) =>
+  if (!n) button('#next', chooseSize);
+  dock
+    .querySelectorAll('[data-return]')
+    .forEach((el) => (el.onclick = () => lock(() => toggleSeat(Number(el.dataset.return)))));
+  purse.querySelectorAll('.coin').forEach((el) =>
     drag(el, 'team', (hit) => {
       if (hit) return toggleSeat(hit.over, hit, el);
       el.classList.add('gripped');
@@ -443,8 +530,13 @@ async function toggleSeat(i, hit, el) {
   const target = seatPoint(i);
   if (taken) {
     socket(i).replaceChildren();
-    const dst = point($('#next'));
-    await Coins.fly('team', target, { x: dst.x, y: dst.y, size: 56 }, { duration: duration(430) });
+    const dst = point(purse);
+    await Coins.fly(
+      'team',
+      target,
+      { x: dst.x, y: dst.y, size: purse.offsetHeight },
+      { duration: duration(430) },
+    );
     game.team = game.team.filter((v) => v !== i);
   } else {
     el = el || $('.token');
@@ -464,10 +556,17 @@ function chooseSize() {
   phase('size', 1);
   drawSeats();
   update(
-    'เลือกพิธีที่เสนอ',
+    'เลือกพิธีของทีม',
     list(game.team),
-    '<button class="choice" id="small">พิธีเล็ก · +1 พลัง<small>แพ้คำสาป 2 ใบขึ้นไป</small></button><button class="choice" id="large">พิธีใหญ่ · +2 พลัง<small>แพ้คำสาป 1 ใบขึ้นไป</small></button>',
-    '<button id="back">‹ เปลี่ยนสมาชิก</button>',
+    '<button class="choice" id="small">' +
+      icon('grail') +
+      '<span>พิธีเล็ก<small>ทนคำสาปได้ 1 ใบ</small></span><b>+1 พลัง</b></button>' +
+      '<button class="choice" id="large">' +
+      icon('grail') +
+      '<span>พิธีใหญ่<small>ห้ามมีคำสาปเลย</small></span><b>+2 พลัง</b></button>' +
+      '<button id="back">‹ &nbsp; เปลี่ยนสมาชิก</button>',
+    '',
+    'เป้าหมายเกมเต็ม · 6 พลังใน 5 คืน',
   );
   button('#back', nominate);
   for (const [j, id] of ['#small', '#large'].entries())
@@ -486,11 +585,11 @@ function voting() {
       : '';
   const mark =
     game.players[0] === 'assassin' && game.mark === null
-      ? '<button id="mark" class="minor">หมายหัวพ่อมด</button>'
+      ? '<button id="mark" class="minor">หมายหัวพ่อมด · ภารกิจเสริม</button>'
       : '';
   update(
     'รับรองทีมนี้ไหม',
-    names[game.leader] + ' เสนอ' + ritual() + '<br>' + teamText,
+    teamText,
     '<div class="hand">' +
       ['yes', 'no']
         .map(
@@ -509,7 +608,8 @@ function voting() {
       '</div>' +
       vision +
       mark,
-    'ปัดเหรียญขึ้นหรือแตะเพื่อลงมติ · ต้องได้ 3 เสียง',
+    'โยนหรือแตะเหรียญ · ผ่านเมื่อได้ 3 เสียง',
+    (game.leader === 0 ? 'คุณ' : names[game.leader]) + 'เสนอ' + ritual() + ' · +' + game.size + ' พลัง',
   );
   if (vision)
     $('#vision').onclick = () => {
@@ -594,7 +694,7 @@ async function castVote(kind, hit) {
       ? ritual() + ' · ' + list(game.team)
       : stop
         ? 'ถูกปฏิเสธ 3 ครั้ง คืนนี้ไม่ได้พลัง'
-        : 'ปัดดาบขึ้นหรือแตะเพื่อเปลี่ยนผู้นำ · มติตก ' + game.history.length + '/3',
+        : 'ส่งดาบให้ผู้นำคนถัดไป · มติตก ' + game.history.length + '/3',
   );
   if (pass) button('#next', ritualScene);
   else if (stop) button('#next', () => finish(true));
@@ -627,7 +727,7 @@ function ritualScene() {
   center.innerHTML = '<span class="cup">' + Relics.cup + '</span>';
   const canCurse = R.enemy(game.players[0]);
   update(
-    'วิหารกลางน้ำ',
+    'ส่งไพ่ลงจอก',
     ritual() + ' · คำสาป ' + (3 - game.size) + ' ใบขึ้นไปทำให้พิธีล้มเหลว',
     '<div class="hand">' +
       (canCurse ? ['bless', 'curse'] : ['bless'])
@@ -645,8 +745,8 @@ function ritualScene() {
         )
         .join('') +
       '</div>',
-    'ลากการ์ดเข้าจอกหรือแตะเพื่อส่ง' +
-      (canCurse ? ' · คุณเลือกช่วยเพื่อพรางตัวได้' : ' · ฝ่ายอัศวินส่งได้เฉพาะพร'),
+    'ลากไพ่เข้าจอกหรือแตะเพื่อส่ง',
+    canCurse ? 'ผู้ทรยศ · ส่งพรเพื่อพรางตัวได้' : 'ฝ่ายอัศวิน · ส่งได้เฉพาะพร',
   );
   SFX.play('magic');
   for (const el of dock.querySelectorAll('.card')) drag(el, 'card', (hit) => sendCard(el, hit));
@@ -760,6 +860,7 @@ function paintSeal(success) {
 function finish(stalled) {
   phase('finish', 4);
   const gain = stalled ? 0 : R.gain(game.cards, game.size);
+  const ward = R.wardStatus([gain]);
   const curses = stalled ? 0 : game.cards.filter((c) => c === 'curse').length;
   const won = Boolean(gain) !== R.enemy(game.players[0]);
   if (!stalled) {
@@ -769,40 +870,56 @@ function finish(stalled) {
   SFX.play(gain ? 'success' : 'fail');
   const sub = stalled
     ? 'สภาไม่ผ่านมติครบ 3 ครั้ง'
-    : ritual() + ' · พร ' + (3 - curses) + ' ใบ · คำสาป ' + curses + ' ใบ';
+    : 'พบคำสาป ' + curses + ' ใบ · ' + (game.size === 1 ? 'พิธีเล็กทนได้ 1 ใบ' : 'พิธีใหญ่ห้ามมีคำสาป');
   update(
     stalled ? 'คืนนี้งดพิธี' : gain ? 'พิธีสำเร็จ · +' + gain + ' พลัง' : 'พิธีล้มเหลว · +0 พลัง',
     sub + '<br>' + (won ? 'ฝ่ายคุณได้เปรียบในคืนนี้' : 'ฝ่ายตรงข้ามได้เปรียบในคืนนี้'),
     '<button class="minor" id="disclose">เฉลยบทบาท</button>' + primary('เล่นอีกครั้ง'),
-    game.mark !== null
-      ? game.players[game.mark] === 'mage'
-        ? 'คุณตามหาพ่อมดสำเร็จ'
-        : 'เป้าหมายของคุณไม่ใช่พ่อมด'
-      : 'จบรอบทดลอง 1 คืน · เกมเต็มต้องสะสม 6 พลังใน 5 คืน',
+    (game.mark !== null
+      ? (game.players[game.mark] === 'mage' ? 'คุณตามหาพ่อมดสำเร็จ' : 'เป้าหมายของคุณไม่ใช่พ่อมด') + '<br>'
+      : '') +
+      'ในเกมเต็ม อัศวินต้องเก็บอีก ' +
+      ward.needed +
+      ' พลังใน ' +
+      ward.nightsLeft +
+      ' คืน',
+    'จบรอบฝึก · พลังม่านเวท ' + ward.energy + '/' + ward.goal,
   );
   $('#disclose').onclick = () =>
     pop(
-      'เปิดหน้าการ์ดทั้งสภา',
-      names
-        .map(
-          (name, i) =>
-            '<p class="row"><span>' +
-            name +
-            (i === 0 ? ' (คุณ)' : '') +
-            '</span><span>' +
-            roles[game.players[i]] +
-            ' · ' +
-            (R.enemy(game.players[i]) ? 'ทรยศ' : 'อัศวิน') +
-            '</span></p>',
-        )
-        .join(''),
+      'เปิดไพ่ทั้งสภา',
+      '<p>ฝ่ายอัศวิน 3 คน · ฝ่ายทรยศ 2 คน</p>' +
+        names
+          .map((name, i) => {
+            const role = game.players[i];
+            const faction = R.enemy(role) ? 'ทรยศ' : 'อัศวิน';
+            return (
+              '<div class="identity ' +
+              (R.enemy(role) ? 'traitor' : 'loyal') +
+              '">' +
+              portrait(i) +
+              '<div>' +
+              name +
+              (i === 0 ? ' (คุณ)' : '') +
+              '<small>ฝ่าย' +
+              faction +
+              '</small></div>' +
+              '<span>' +
+              roles[role] +
+              '</span>' +
+              card(role) +
+              '</div>'
+            );
+          })
+          .join(''),
     );
   $('.copy').insertAdjacentHTML(
     'beforeend',
-    '<div class="ward" aria-label="พลังที่ได้ ' +
-      gain +
-      ' จากเป้าหมาย 6">' +
-      Array.from({ length: 6 }, (_, i) => '<i class="' + (i < gain ? 'lit' : '') + '"></i>').join('') +
+    '<div class="ward" aria-hidden="true">' +
+      Array.from(
+        { length: ward.goal },
+        (_, i) => '<i class="' + (i < ward.energy ? 'lit' : '') + '"></i>',
+      ).join('') +
       '</div>',
   );
   button('#next', () => intro());
@@ -815,8 +932,7 @@ document.addEventListener(
   'touchstart',
   (e) => {
     const button = e.target.closest('button:not([data-gesture])');
-    tapStart =
-      e.touches.length === 1 && button && !button.disabled ? { button, point: e.touches[0] } : null;
+    tapStart = e.touches.length === 1 && button && !button.disabled ? { button, point: e.touches[0] } : null;
   },
   { passive: true },
 );
@@ -909,7 +1025,7 @@ $('#log').onclick = () =>
   );
 $('#speed').onclick = () => {
   speed = speed === 1 ? 2 : 1;
-  $('#speed').textContent = 'ความเร็ว ×' + speed;
+  $('#speed').textContent = speed + '×';
   $('#speed').setAttribute('aria-pressed', speed > 1);
 };
 $('#sound').onclick = () => {
@@ -917,26 +1033,76 @@ $('#sound').onclick = () => {
   SFX.setEnabled(sound);
   $('#sound').setAttribute('aria-pressed', sound);
   $('#sound').setAttribute('aria-label', sound ? 'ปิดเสียง' : 'เปิดเสียง');
+  $('#sound').title = $('#sound').getAttribute('aria-label');
   if (sound) {
     SFX.unlock();
     SFX.play('coin', 0.6);
   }
 };
+function guide() {
+  const sections = [
+    [
+      'cards',
+      'เปิดบทบาทลับ',
+      'คุณคือเอลดัน ผู้ถือจอก อีกสี่คนเป็นบอต ฝ่ายอัศวินต้องทำพิธีให้สำเร็จ ส่วนผู้ทรยศสองคนพยายามขัดขวาง',
+    ],
+    [
+      'group',
+      'หาเพื่อนอีกสองคน',
+      'คุณอยู่ในทีมทุกครั้ง อ่านคำให้การแล้วโยนเหรียญให้คนที่ไว้ใจ ผู้ทรยศอาจโกหกได้',
+    ],
+    [
+      'ballot',
+      'ลงมติทั้งสภา',
+      'ทีมต้องได้อย่างน้อย 3 เสียง ถ้ามติไม่ผ่าน ให้ส่งดาบต่อ หากตกครบ 3 ครั้ง คืนนี้จะงดพิธี',
+    ],
+    ['grail', 'ส่งไพ่ลงจอก', 'อัศวินส่งได้แค่พร ผู้ทรยศส่งพรหรือคำสาปก็ได้ จอกจะสับไพ่ก่อนเปิดผล'],
+    [
+      'sealIcon',
+      'นับพลัง',
+      'พิธีเล็กได้ 1 พลังและทนคำสาปได้ 1 ใบ พิธีใหญ่ได้ 2 พลังแต่เจอคำสาปใบเดียวก็ล้มเหลว',
+    ],
+  ];
+  pop(
+    'วิธีเล่นหนึ่งคืน',
+    '<p>แตะสิ่งของแทนการลากได้ทุกจังหวะ</p>' +
+      sections
+        .map(
+          ([id, title, body]) =>
+            '<div class="instruction">' +
+            icon(id) +
+            '<div><h3>' +
+            title +
+            '</h3><p>' +
+            body +
+            '</p></div></div>',
+        )
+        .join('') +
+      primary('เข้าใจแล้ว', 'understood'),
+  );
+  $('#understood').onclick = () => dialog.close();
+}
 $('#settings').onclick = () => {
   if (activeDrag || busy) return toast('รอให้จบจังหวะนี้ก่อน');
   pop(
-    'วิธีเล่นหนึ่งคืน',
-    '<p>คุณคือเอลดัน ผู้ถือจอกและผู้นำคนแรก อีก 4 คนเป็นผู้เล่นจำลอง ทุกคนได้รับบทบาทลับใหม่เมื่อแจกไพ่</p><p>เลือกเพื่อน 2 คนเข้าทีม เห็นชอบอย่างน้อย 3 เสียงจึงผ่าน หากไม่ผ่านให้ส่งดาบต่อ คุณถือจอกจึงร่วมทีมทุกครั้ง หากตก 3 ครั้ง คืนนี้จะไม่ได้พลัง</p><p>อัศวินส่งพรได้เท่านั้น ผู้ทรยศเลือกพรหรือคำสาปได้ และเป็นฝ่ายเดียวที่อาจโกหกในคำให้การ พิธีเล็กได้ 1 พลังและทนคำสาปได้ 1 ใบ พิธีใหญ่ได้ 2 พลังแต่พลาดไม่ได้เลย</p><p>แตะวัตถุแทนการลากได้เสมอ ดูผลโหวตย้อนหลังที่รูปหนังสือ</p><hr><label for="choose">ลองบทบาทเฉพาะในรอบใหม่</label><select id="choose"><option value="random">สุ่มบทบาท</option>' +
+    'ตั้งค่ารอบฝึก',
+    '<button id="how" class="minor">' +
+      icon('book') +
+      ' วิธีเล่นหนึ่งคืน</button>' +
+      '<p>กดรูปไพ่เพื่อดูบทบาทลับอีกครั้ง หรือกดรูปหนังสือเพื่ออ่านคำให้การและดูมติย้อนหลัง</p><hr>' +
+      '<label for="choose">บทบาทที่อยากลองในรอบใหม่</label><select id="choose"><option value="random">สุ่มบทบาท</option>' +
       Object.entries(roles)
         .map(([k, v]) => '<option value="' + k + '">' + v + '</option>')
         .join('') +
       '</select>' +
-      primary('เริ่มใหม่และล้างรอบนี้', 'restart'),
+      primary(game.phase === 'intro' ? 'เตรียมสำรับใหม่' : 'ล้างรอบนี้แล้วเริ่มใหม่', 'restart'),
   );
+  $('#how').onclick = guide;
   $('#restart').onclick = () => {
     const role = $('#choose').value;
     dialog.close();
     intro(role);
+    toast('สำรับพร้อมแล้ว แตะแจกไพ่เพื่อเริ่ม');
   };
 };
 intro();
