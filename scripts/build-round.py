@@ -1,0 +1,28 @@
+"""Build one offline HTML including the artwork, scripts, fonts and notices."""
+import base64
+from pathlib import Path
+import re
+import sys
+
+base = Path(__file__).resolve().parents[1] / 'docs' / 'round'
+out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path('Avalon-Round.html')
+
+def embed(match):
+    prefix, name, suffix = match.groups()
+    file = base / name
+    kind = 'image/png' if file.suffix == '.png' else 'font/woff2'
+    data = base64.b64encode(file.read_bytes()).decode('ascii')
+    return f'{prefix}data:{kind};base64,{data}{suffix}'
+
+html = (base / 'index.html').read_text()
+css = (base / 'table.css').read_text()
+html = re.sub(r'<link rel="stylesheet" href="table.css"\s*/?>', lambda _: f'<style>{css}</style>', html)
+html, count = re.subn(r"""(src="|url\(["'])([^"']+\.(?:png|woff2))(["'])""", embed, html)
+if count != 5:
+    raise RuntimeError(f'Expected 3 images and 2 fonts but embedded {count}')
+html = re.sub(r'<script src="(.*?)"></script>',
+              lambda m: '<script>\n' + (base / m[1]).read_text() + '\n</script>', html)
+for file in sorted((base / 'fonts').glob('*OFL.txt')):
+    html += f'\n<!-- {file.name}\n{file.read_text()} -->\n'
+out.write_text(html)
+print(out, out.stat().st_size)

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1825">
+<title>Avalon · คืนแห่งจอกศักดิ์สิทธิ์</title>
+<link rel="stylesheet" href="table.css">
+<main>
+<header>
+  <div class="brand"><svg viewBox="0 0 42 50" aria-hidden="true"><path d="M21 2 25 9 21 32 17 9Z M3 19Q21 23 39 19L35 25 24 25 21 45 18 25 7 25Z" fill="currentColor"/><path d="M7 8Q2 35 21 39Q40 35 35 8M2 33L21 47 40 33" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>AVALON</div>
+  <div class="motto">สภาใต้แสงจันทร์</div>
+  <nav>
+    <button id="private" hidden>บทบาท</button>
+    <button id="log" aria-label="บันทึกสภา" title="บันทึกสภา"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg></button>
+    <button id="sound" aria-label="ปิดเสียง" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="on" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg></button>
+    <button id="settings" aria-label="วิธีเล่นและตั้งค่า" title="วิธีเล่นและตั้งค่า"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  </nav>
+</header>
+<div id="steps"></div>
+<div id="stage">
+  <img id="council" src="../art/council/5.png" alt="ผู้เล่นห้าคนนั่งล้อมแผนที่">
+  <div id="poses"></div>
+  <img id="sanctuary" src="../art/council/shrine.png" alt="วิหารกลางน้ำ">
+  <div id="aura"></div>
+  <div id="seats"></div>
+  <div id="center"></div>
+  <div id="sword"></div>
+</div>
+<div id="voices"></div>
+<div id="dock"></div>
+<div id="message" role="status"></div>
+<footer><span>รอบทดลอง · คุณกับผู้เล่นจำลอง 4 คน</span><button id="speed" aria-pressed="false">ความเร็ว ×1</button></footer>
+</main>
+<dialog aria-labelledby="heading">
+  <div class="row"><h2 id="heading"></h2><button aria-label="ปิด" id="close">×</button></div>
+  <div id="detail"></div>
+</dialog>
+<script src="sound.js"></script>
+<script src="rules.js"></script>
+<script src="relics.js"></script>
+<script src="coins.js"></script>
+<script src="cards.js"></script>
+<script src="play.js"></script>
+</html>
