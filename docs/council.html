@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>สภาใต้แสงจันทร์ · Avalon</title>
+<style>
+*{box-sizing:border-box}body{background:#171721;color:#f8ecd1;margin:0;font:16px/1.6 system-ui,sans-serif}
+main{max-width:1340px;margin:auto;padding:1.2rem 3vw}header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+h1{font:normal clamp(22px,3vw,36px) serif;margin:0}button{cursor:pointer;color:inherit;background:#292936;border:1px solid #846b4d;border-radius:8px;padding:.45em .85em;min-height:44px;font:inherit}
+button[aria-pressed=true]{background:#ffdfa1;color:#281909;border-color:#fff0c7}
+button:focus-visible{outline:3px solid #7eeaff;outline-offset:2px}
+figure{margin:16px 0;position:relative;isolation:isolate;border:1px solid #bc9359;border-radius:12px}
+img{width:100%;display:block;border-radius:11px}
+.pin{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center}
+.pin span{display:grid;place-items:center;background:#261e2b;color:#fff3c9;border:2px solid #efc377;width:30px;height:30px;border-radius:50%;box-shadow:0 1px 5px #291708;font:bold 16px Georgia}
+.pin[aria-pressed=true]{background:none}.pin[aria-pressed=true] span{background:#ffe6a6;color:#291708;outline:3px solid #39231d}
+#list{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}#list button{text-align:left}
+b{font-family:Georgia;color:#e8bb75;margin-right:.55rem}button[aria-pressed=true] b{color:#804b14}
+output{color:#ffdfa1}small{color:#d3c6b4}
+@media(max-width:860px){#list{grid-template-columns:repeat(2,1fr)}.pin{display:none}.pin[aria-pressed=true]{display:grid;pointer-events:none}.pin span{width:22px;height:22px;font-size:13px}header{gap:12px}}
+</style>
+<main>
+<header><h1>สภาใต้แสงจันทร์</h1><nav aria-label="ขนาดวง"><button data-size="5">5 คน</button><button data-size="10">10 คน</button></nav></header>
+<figure><img id="scene" width="1672" style="height:auto" alt="สภารอบแผนที่ปราสาท"><div id="pins"></div></figure>
+<footer><output aria-live="polite">เลือกชื่อเพื่อดูตำแหน่งบนโต๊ะ</output><button id="clear">ดูภาพเต็มโดยไม่มีหมุด</button></footer>
+<div id="list"></div>
+<small>ภาพตัวอย่างตำแหน่งที่นั่ง · ชื่อใต้ภาพเป็นชื่อตัวละคร</small>
+</main>
+<script>
+const rings={
+5:[['เอลดัน',340,650],['เวสเปอร์',506,456],['ออเรเลีย',836,430],['ลีอา',1215,459],['ไอรา',1328,650]],
+10:[['มอสส์',339,720],['บราม',340,581],['เอลดัน',384,435],['ลีอา',547,408],['โรแวน',733,392],['ออเรเลีย',944,397],['เวสเปอร์',1133,412],['ไอรา',1297,443],['โอเรน',1319,581],['เนวา',1305,721]]
+};
+const $=s=>document.querySelector(s), all=s=>document.querySelectorAll(s);
+let ring;
+function select(i){
+ $('#pins').hidden=false;
+ all('[data-seat]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.seat)===i));
+ $('output').textContent=i<0?'เลือกชื่อเพื่อดูตำแหน่งบนโต๊ะ':'ที่นั่ง '+(i+1)+' · '+ring[i][0];
+}
+function show(n){
+ ring=rings[n];
+ all('[data-size]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.size==n));
+ $('#scene').src='art/council/'+n+'.png';
+ $('#scene').alt='สภา '+n+' คนรอบโต๊ะประชุม';
+ $('#pins').replaceChildren();$('#list').replaceChildren();
+ ring.forEach(([name,x,y],i)=>{
+ for(const pin of [true,false]){
+ const b=document.createElement('button'); b.dataset.seat=i;
+ b.setAttribute('aria-label','ที่นั่ง '+(i+1)+' '+name);
+ b.onclick=()=>select(i);
+ if(pin){b.className='pin';b.style.left=x/1672*100+'%';b.style.top=y/941*100+'%';b.innerHTML='<span>'+(i+1)+'</span>';b.tabIndex=-1}
+ else b.innerHTML='<b>'+(i+1)+'</b>'+name;
+ $(pin?'#pins':'#list').append(b);
+ }
+ });
+ select(-1);
+}
+all('[data-size]').forEach(b=>b.onclick=()=>show(b.dataset.size));
+$('#clear').onclick=()=>{select(-1);$('#pins').hidden=true};
+show(10);
+</script>
+</html>
