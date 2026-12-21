@@ -1,0 +1,640 @@
+/* A shared map for the table and the per-quest report. The coordinates are
+   percentages of the painted valley, shared with the dotted SVG trail. */
+#mapOpen {
+  display: block;
+  min-width: 0;
+  flex: 1 1 0;
+  max-width: 800px;
+  margin: 12px 1.5vw 4px;
+  color: var(--cream);
+  container-type: inline-size;
+  border-radius: 7px;
+}
+.terrain {
+  --coin: clamp(31px, 7cqw, 48px);
+  --label: clamp(11px, 2.3cqw, 14px);
+  display: block;
+  position: relative;
+  isolation: isolate;
+  height: clamp(82px, 20cqw, 112px);
+  background: #e3b674 url('valley.png') center 36% / 100% 142% no-repeat;
+  border-radius: 6px;
+  box-shadow:
+    0 0 0 1px #edcb80,
+    0 0 0 3px #051422,
+    0 5px 14px #030b1690,
+    inset 0 0 14px 2px #49200387;
+}
+.terrain::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: inherit;
+  border: 1px solid #fbe2a2b3;
+  pointer-events: none;
+}
+.trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: #ffe7a0;
+  fill: none;
+}
+.trail path {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.trail path + path {
+  stroke-width: 3;
+  stroke: #703b22;
+  stroke-dasharray: 3 6;
+}
+.waypoint {
+  position: absolute;
+  top: 55%;
+  left: 85%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  width: 17%;
+  min-height: 44px;
+  background: none;
+  border: none;
+  color: #ffecca;
+  font-size: var(--label);
+}
+.waypoint:nth-of-type(1) {
+  left: 15%;
+  top: 56%;
+}
+.waypoint:nth-of-type(2) {
+  left: 32.5%;
+  top: 41%;
+}
+.waypoint:nth-of-type(3) {
+  left: 50%;
+}
+.waypoint:nth-of-type(4) {
+  left: 67.5%;
+  top: 41%;
+}
+.mapCoin {
+  position: relative;
+  width: var(--coin);
+  height: var(--coin);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1em;
+  padding-bottom: 2px;
+  background:
+    radial-gradient(circle at 45% 25%, var(--enamel, #6c5140), var(--edge, #301c14) 95%) padding-box,
+    linear-gradient(135deg, #7c3e15, #fff2b4 25%, #a56827 53%, #f8dc91 74%, #92552a) border-box;
+  border: clamp(2px, 0.55cqw, 4px) solid transparent;
+  box-shadow:
+    0 0 0 1px #6d411e,
+    0 3px 0 #5a3416,
+    0 5px 6px #250b0099,
+    inset 0 0 0 1px #301800,
+    inset 0 0 0 2px #efd08389;
+  text-shadow: 0 2px 3px #2b1207;
+  font:
+    bold calc(var(--coin) * 0.49) / 1 Georgia,
+    serif;
+}
+.mapCoin svg,
+.mapLegend svg {
+  fill: currentColor;
+  width: 0.56em;
+}
+.mapLabel {
+  z-index: 1;
+  display: block;
+  margin-top: -0.36em;
+  padding: 0 0.8em;
+  line-height: 1.5;
+  white-space: nowrap;
+  background: linear-gradient(#472d20, #271b18);
+  color: #fff4cf;
+  clip-path: polygon(0 0, 100% 0, 92% 50%, 100% 100%, 0 100%, 8% 50%);
+}
+.waypoint[data-state='current'] .mapCoin {
+  --enamel: #31537a;
+  --edge: #08152d;
+  color: #fff8c2;
+  outline: 2px solid #fff6bf;
+  outline-offset: 1px;
+}
+.waypoint[data-state='current'] .mapCoin::before {
+  content: '';
+  position: absolute;
+  inset: -28%;
+  border: 1px solid #855021;
+  box-shadow:
+    0 0 0 1px #fff1a3,
+    0 0 10px 2px #ffcd46;
+  border-radius: 50%;
+  z-index: -1;
+  background: repeating-conic-gradient(#aa6302 0deg 3deg, #ffd355 4deg 13deg);
+}
+.waypoint[data-state='current'] .mapLabel {
+  background: #102c4a;
+  color: #fff5be;
+}
+.waypoint[data-state='won'] .mapCoin {
+  --enamel: #207a77;
+  --edge: #082e41;
+}
+.waypoint:is([data-state='lost'], [data-state='blocked']) .mapCoin {
+  --enamel: #ae3936;
+  --edge: #4d1424;
+}
+.mapCoin b {
+  position: absolute;
+  right: -30%;
+  top: -20%;
+  width: 1.3em;
+  height: 1.3em;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid #fff3ba;
+  background: var(--enamel);
+  box-shadow: 0 1px 3px #31170a;
+  font: bold 0.74em/1 sans-serif;
+  color: white;
+}
+.mapCaption,
+.rejectionRow,
+.rejections,
+.expandMap,
+.mapLegend,
+.mapScore,
+.voteReport,
+.questSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+}
+.mapCaption {
+  font-size: clamp(13px, 2.6cqw, 16px);
+  line-height: 1.4;
+  padding: 9px 0 6px;
+}
+.journeyPhase {
+  color: var(--gold);
+}
+.expandMap {
+  color: #f3e3c8;
+  gap: 6px;
+}
+.expandMap svg {
+  width: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rejections {
+  gap: 0.25em;
+}
+.rejections span {
+  display: grid;
+  place-items: center;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 50%;
+  background: #0e1c29;
+  color: #dbd7c4;
+  border: 1px solid #9c885f;
+  font:
+    normal 0.91em/1 Georgia,
+    serif;
+  box-shadow: inset 0 2px 4px #03080fad;
+}
+.rejections span:last-child {
+  color: #ffb4a4;
+  border-color: #cf7563;
+}
+.rejections [data-rejected='true'] {
+  background: radial-gradient(circle at 50% 25%, #d65f4d, #711933);
+  color: white;
+  border-color: #ffae82;
+  box-shadow:
+    0 1px 5px #210910,
+    inset 0 0 0 2px #66162875;
+  font-weight: 700;
+}
+.rejectionRow:is([data-total='4'], [data-total='5']) {
+  color: #ffa697;
+}
+#mapOpen:hover .expandMap {
+  color: var(--gold);
+}
+@container (max-width: 510px) {
+  .expandMap span {
+    display: none;
+  }
+}
+@container (max-width: 355px) {
+  .mapCaption {
+    font-size: 12px;
+    gap: 2px;
+  }
+  .rejectionRow {
+    gap: 4px;
+  }
+  .rejections {
+    gap: 2px;
+  }
+}
+@media (max-width: 880px) and (min-height: 541px), (orientation: portrait) {
+  #mapOpen {
+    order: 3;
+    flex-basis: 100%;
+    margin: 2px auto 0;
+    max-width: 700px;
+  }
+  header {
+    padding-block: 4px 0;
+  }
+  #mapOpen .terrain {
+    height: clamp(78px, 22cqw, 112px);
+    background-size: 100% 118%;
+  }
+  #mapOpen .mapCaption {
+    padding: 7px 0 5px;
+  }
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  #mapOpen .terrain {
+    height: 62px;
+    --coin: 27px;
+    --label: 11px;
+  }
+  #mapOpen .mapCaption {
+    padding: 4px 0;
+  }
+  #mapOpen .mapLabel {
+    padding: 0 0.55em;
+  }
+  #mapOpen .mapCoin::before {
+    inset: -25%;
+  }
+  [data-phase='mark'] .illustration {
+    max-width: min(100%, 43svh);
+  }
+  [data-phase='mark'] .spread {
+    gap: 8px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #mapOpen {
+    margin: 4px 0;
+  }
+  #mapOpen .terrain {
+    height: 44px;
+    --coin: 26px;
+    background-size: 100% 165%;
+  }
+  #mapOpen .mapLabel,
+  #mapOpen .expandMap span {
+    display: none;
+  }
+  #mapOpen .mapCaption {
+    padding: 4px 0 1px;
+    font-size: 12px;
+  }
+  #mapOpen .mapCoin::before {
+    inset: -21%;
+  }
+  .illustration {
+    width: min(100%, 103svh);
+  }
+  @container (max-width: 326px) {
+    .mapCaption .trackTitle {
+      display: none;
+    }
+  }
+  @container (max-width: 246px) {
+    .mapCaption .rejections {
+      gap: 1px;
+    }
+    .mapCaption .rejections span {
+      font-size: 10px;
+    }
+    .mapCaption .journeyPhase {
+      font-size: 11px;
+    }
+  }
+}
+/* The expanded view uses the same positions, with room for the whole painting. */
+dialog:has(#atlas) {
+  width: min(840px, 96vw);
+  max-height: 94svh;
+  padding: clamp(13px, 2.5vw, 26px);
+}
+dialog:has(#atlas) h2 {
+  margin: 0;
+  color: var(--gold);
+  font-size: clamp(22px, 4vw, 32px);
+}
+#atlas {
+  container-type: inline-size;
+}
+#atlas .terrain {
+  height: clamp(118px, 33.33cqw, 280px);
+  background-size: 100% 100%;
+  --coin: clamp(34px, 10cqw, 78px);
+  --label: clamp(11px, 2.7cqw, 18px);
+}
+#atlas .waypoint {
+  min-height: 55px;
+}
+#atlas .waypoint[aria-pressed='true'] .mapLabel,
+#atlas .waypoint:hover .mapLabel {
+  background: #ffe8a5;
+  color: #301708;
+  box-shadow: inset 0 0 0 1px #754520;
+}
+#atlas .waypoint[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  width: 0.72em;
+  aspect-ratio: 1;
+  bottom: -0.96em;
+  background: #ffe8a5;
+  border: 1px solid #482208;
+  transform: rotate(45deg);
+  box-shadow: 1px 1px 2px #43261399;
+}
+.mapScore {
+  border-top: 1px solid var(--rule);
+  margin: 8px 0 14px;
+  padding-top: 12px;
+  font-size: clamp(13px, 2.65cqw, 19px);
+}
+.mapScore strong {
+  font-weight: 500;
+}
+.mapScore span:first-child,
+.passed,
+.mapLegend span:nth-child(2),
+.questSummary[data-state='won'] b {
+  color: #98ebd8;
+}
+.mapScore span:last-child,
+.rejected,
+.mapLegend span:last-child,
+.questSummary:is([data-state='lost'], [data-state='blocked']) b {
+  color: #ffa8a0;
+}
+.mapScore b {
+  font: bold 1.16em Georgia;
+}
+.mapLegend {
+  justify-content: center;
+  gap: 1.5em;
+  font-size: clamp(13px, 2.1cqw, 16px);
+  padding: 10px 0;
+}
+.mapLegend svg {
+  display: inline-block;
+  width: 0.72em;
+  vertical-align: -1px;
+}
+.voteReport {
+  border-block: 1px solid var(--rule);
+  padding: 12px 0;
+  font-size: clamp(14px, 2.3cqw, 17px);
+}
+.voteReport > span + span,
+.mapHelp {
+  font-size: 0.94em;
+  color: var(--soft);
+}
+.voteReport:has([data-total='4']) > span + span {
+  color: #ffae97;
+}
+.questSummary {
+  margin: 12px 0 5px;
+}
+.questSummary h3 {
+  margin: 0;
+}
+.questSummary b {
+  color: var(--gold);
+  font-weight: 500;
+}
+#questDetail p {
+  margin: 4px 0;
+}
+#questDetail .mapNext {
+  color: var(--gold);
+  font-size: 0.94em;
+}
+.mapBallot {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 16px;
+  padding-top: 8px;
+  margin-top: 8px;
+  border-top: 1px solid #7e97ac4d;
+}
+.mapBallot b {
+  font-weight: 500;
+}
+.mapBallot span:last-child {
+  grid-column: 1/-1;
+  color: var(--soft);
+}
+.mapHelp {
+  display: block;
+  text-align: center;
+  margin-top: 14px;
+}
+@container (max-width: 590px) {
+  .mapBallot {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .voteReport {
+    flex-direction: column;
+    padding: 8px 0;
+    gap: 3px;
+  }
+  .mapScore {
+    gap: 4px;
+  }
+  .mapScore b {
+    font-size: 1.05em;
+  }
+  #questDetail,
+  .mapHelp {
+    font-size: 14px;
+  }
+  #atlas .mapLabel {
+    padding-inline: 0.6em;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #atlas .waypoint:hover .mapCoin {
+    filter: brightness(1.2);
+  }
+  #atlas .terrain {
+    animation: unfoldMap 0.3s ease-out;
+  }
+  @keyframes unfoldMap {
+    from {
+      opacity: 0.4;
+      transform: scaleX(0.94);
+    }
+  }
+}
+/* Keep the map in reach as long voting histories change between stops. */
+dialog[open]:has(#atlas) {
+  display: flex;
+  flex-direction: column;
+  height: min(94svh, clamp(650px, 93vw, 740px));
+  overflow: hidden;
+}
+dialog:has(#atlas) #detail {
+  flex: 1;
+  min-height: 0;
+}
+#atlas {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+#atlas .terrain {
+  flex: none;
+}
+#questDetail {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+  overscroll-behavior: contain;
+}
+@media (max-height: 800px) {
+  dialog:has(#atlas) {
+    padding-block: 14px;
+  }
+  .mapScore {
+    margin: 5px 0 10px;
+    padding-top: 7px;
+  }
+  .mapLegend,
+  .voteReport {
+    padding-block: 7px;
+  }
+  .mapHelp {
+    margin-top: 6px;
+  }
+  #atlas .terrain {
+    height: clamp(108px, min(33.33cqw, 31svh), 248px);
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  dialog:has(#atlas) {
+    padding: 10px 14px;
+  }
+  dialog:has(#atlas) h2 {
+    font-size: 21px;
+  }
+  #atlas {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(210px, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    gap: 0 18px;
+  }
+  #atlas .mapScore {
+    grid-area: 1/1;
+    font-size: 14px;
+  }
+  #atlas .terrain {
+    grid-area: 2/1;
+    --coin: clamp(32px, 5.6cqw, 54px);
+    --label: clamp(11px, 1.7cqw, 14px);
+    height: clamp(108px, 19cqw, 42svh);
+  }
+  #atlas .mapLegend {
+    grid-area: 3/1;
+    font-size: 13px;
+  }
+  #atlas .mapHelp {
+    grid-area: 4/1;
+    font-size: 13px;
+    margin: 0;
+  }
+  #atlas .voteReport {
+    grid-area: 1/2;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 14px;
+  }
+  #atlas #questDetail {
+    grid-area: 2/2/5/3;
+    font-size: 14px;
+  }
+  #atlas .mapBallot {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  #atlas .questSummary {
+    margin-block: 6px;
+  }
+}
+@media (min-width: 881px) and (max-width: 1040px) and (orientation: landscape) {
+  header {
+    flex-wrap: nowrap;
+    padding-block: 0;
+  }
+}
+@media (min-width: 540px) and (orientation: portrait) and (max-height: 1100px) {
+  #voices > div {
+    display: none;
+  }
+  #voices #recall {
+    display: flex;
+  }
+  #voices {
+    margin-top: 6px;
+    padding: 0;
+    border: none;
+  }
+}
+@media (max-height: 620px) and (orientation: portrait) {
+  [data-phase='intro'] #mapOpen,
+  #voices {
+    display: none;
+  }
+  [data-phase='ritual'] .illustration {
+    max-width: 46svh;
+  }
+  [data-phase='mark'] .illustration {
+    max-width: 38svh;
+  }
+}
+@media (min-width: 740px) and (max-height: 420px) and (orientation: landscape) {
+  .targets button {
+    width: 31%;
+    flex-direction: column;
+    font-size: 12px;
+    gap: 0;
+  }
+  .targets .portrait {
+    width: 1.65em;
+  }
+  .targets {
+    gap: 3px;
+  }
+}

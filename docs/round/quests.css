@@ -65,49 +65,6 @@
 [data-phase='intro'] h1 {
   font-size: clamp(29px, 2.56vw, 48px);
 }
-#steps .quest {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-#steps i {
-  width: 26px;
-  aspect-ratio: 1;
-  font:
-    17px/1 Georgia,
-    serif;
-  font-style: normal;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  border: 1px solid #b0c4dd73;
-}
-#steps b {
-  font-weight: 500;
-}
-#steps .current i {
-  color: #211801;
-  background: linear-gradient(#ffefb4, #e7ae57);
-  border-color: #fff5c1;
-  box-shadow: 0 0 14px #f3b44255;
-}
-#steps .won {
-  color: #a0f2da;
-}
-#steps .lost {
-  color: #ffa9a4;
-}
-#steps .won i {
-  background: #0e514e;
-  border-color: #62c1aa;
-}
-#steps .lost i {
-  background: #732e3a;
-  border-color: #e98280;
-}
-#steps span + span::before {
-  width: clamp(14px, 2vw, 38px);
-}
 #stage .seat.leader strong {
   box-shadow:
     0 0 0 1px #fff3c1,
@@ -220,45 +177,11 @@ summary {
   cursor: pointer;
 }
 @media (max-width: 1100px) {
-  #steps span + span::before {
-    width: 12px;
-  }
-  #steps .quest {
-    gap: 4px;
-  }
   .party[data-size='5'] .member {
     width: 4.6em;
   }
 }
 @media (max-width: 880px) and (min-height: 541px), (max-aspect-ratio: 1/1) {
-  #steps .quest {
-    flex-direction: column;
-    gap: 0;
-    position: relative;
-    flex: 1;
-    line-height: 1.4;
-  }
-  #steps :is(.current, .won, .lost, .quest)::before {
-    display: none;
-  }
-  #steps .quest + .quest::before {
-    display: block;
-    position: absolute;
-    top: 10px;
-    width: calc(100% - 32px);
-    right: calc(50% + 16px);
-    margin: 0;
-  }
-  #steps {
-    height: 48px;
-  }
-  #steps i {
-    width: 22px;
-    font-size: 14px;
-  }
-  #steps b {
-    font-size: 12px;
-  }
   #purse:has(.token:nth-child(4)) {
     --size: clamp(39px, 11.8vw, 74px);
     gap: 5px;
@@ -317,12 +240,6 @@ summary {
   #countPicker button {
     width: 38px;
   }
-  #steps {
-    height: 39px;
-  }
-  #steps i {
-    width: 19px;
-  }
 }
 @media (max-height: 540px) and (orientation: landscape) {
   #countPicker button {
@@ -336,24 +253,6 @@ summary {
   }
   [data-phase='intro'] h1 {
     font-size: 23px;
-  }
-  #steps .quest {
-    flex-direction: column;
-    position: relative;
-    min-width: 32px;
-    gap: 0;
-    font-size: 11px;
-  }
-  #steps .quest::before,
-  #steps .quest + .quest::before {
-    display: none;
-  }
-  #steps {
-    gap: 6px;
-  }
-  #steps i {
-    width: 19px;
-    font-size: 12px;
   }
   .party[data-size='5'] .member {
     width: 3.94em;
@@ -380,12 +279,6 @@ summary {
   }
 }
 @media (max-width: 605px) and (orientation: landscape) {
-  #steps {
-    gap: 2px;
-  }
-  #steps .quest {
-    min-width: 27px;
-  }
   .brand {
     font-size: 13px;
   }

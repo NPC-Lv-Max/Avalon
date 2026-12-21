@@ -76,34 +76,6 @@ const scoreLine = () => {
   const { good, bad } = R.score(game);
   return 'ฝ่ายอัศวิน ' + good + ' · ฝ่ายโจร ' + bad;
 };
-function route() {
-  const end = game.outcome !== null;
-  return game.plan
-    .map(({ size }, i) => {
-      const result = game.missions[i];
-      const current = !end && i === game.missions.length;
-      const status = result ? (result.success ? 'ผ่าน' : 'ล้มเหลว') : current ? 'ด่านปัจจุบัน' : '';
-      return (
-        '<span class="quest ' +
-        (result ? (result.success ? 'won' : 'lost') : current ? 'current' : '') +
-        '" ' +
-        (current ? 'aria-current="step" ' : '') +
-        'aria-label="ด่าน ' +
-        (i + 1) +
-        ' ใช้ ' +
-        size +
-        ' คน ' +
-        status +
-        '">' +
-        '<i>' +
-        (result ? (result.success ? '✓' : '×') : i + 1) +
-        '</i><b>' +
-        size +
-        ' คน</b></span>'
-      );
-    })
-    .join('');
-}
 const portrait = (i) => '<span class="portrait p' + i + '" aria-hidden="true"></span>';
 const icon = (id) =>
   '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#' + id + '"/></svg>';
@@ -204,8 +176,7 @@ function phase(key, step) {
     : '';
   if ($('#recall')) $('#recall').onclick = () => $('#log').click();
   document.body.dataset.phase = key;
-  $('#steps').innerHTML = route();
-  $('#steps').setAttribute('aria-label', 'จำนวนสมาชิกในแต่ละภารกิจ · ' + scoreLine());
+  QuestMap.update(game, who);
   $('#private').hidden = !game.seen;
   $('#log').hidden = !game.seen;
   const atShrine = step > 2 && (key !== 'finish' || stage.classList.contains('away'));
@@ -618,7 +589,7 @@ function nominate() {
       party +
       '</div>' +
       (n ? '' : primary('เสนอทีมให้สภา')),
-    game.rejections ? 'ไม่ผ่านแล้ว ' + game.rejections + '/5 ครั้ง' : '',
+    game.rejections === 4 ? 'ถ้าทีมนี้ไม่ผ่าน ฝ่ายโจรชนะ' : '',
     roundName() + ' · ทีม ' + game.team.length + '/' + game.requiredSize + ' คน',
   );
   if (!n) button('#next', voting);
@@ -1101,6 +1072,10 @@ document.addEventListener(
 );
 document.addEventListener('pointerdown', () => SFX.unlock(), true);
 document.addEventListener('keydown', () => SFX.unlock(), true);
+$('#mapOpen').onclick = () => {
+  if (busy || activeDrag) return toast('รอให้จบจังหวะนี้ก่อน');
+  QuestMap.open(pop);
+};
 $('#close').onclick = () => dialog.close();
 dialog.addEventListener('close', () => $('#detail').replaceChildren());
 document.addEventListener('visibilitychange', () => {
@@ -1214,7 +1189,7 @@ function guide() {
     [
       'cards',
       'เปิดไพ่ลับ',
-      'คุณคือเอลดัน เกมจะบอกข้อมูลที่บทบาทของคุณรู้ ดูซ้ำได้ที่รูปไพ่ เก็บข้อมูลนี้ไว้เป็นความลับ',
+      'คุณคือเอลดัน เกมจะบอกข้อมูลลับที่คุณรู้ ดูซ้ำได้ที่รูปไพ่ แตะแผนที่ด้านบนเพื่อดูจำนวนคนและผลรายด่าน',
     ],
     [
       'group',

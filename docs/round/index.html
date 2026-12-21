@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="table.css">
 <link rel="stylesheet" href="quests.css">
 <link rel="stylesheet" href="seating.css">
+<link rel="stylesheet" href="map.css">
 <body data-phase="intro">
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <defs>
@@ -33,7 +34,7 @@
       <path fill="currentColor" d="M12 5l3 5-3 4-3-4zm28 0 3 5-3 4-3-4z"/>
     </svg>AVALON
   </div>
-  <div id="steps" aria-label="ลำดับการเล่น"></div>
+  <button id="mapOpen" aria-haspopup="dialog" title="ขยายแผนที่ภารกิจ"></button>
   <nav aria-label="เมนูเกม">
     <button id="private" hidden aria-label="ดูบทบาทลับ" title="ดูบทบาทลับ"><svg viewBox="0 0 24 24"><use href="#cards"/></svg></button>
     <button id="log" aria-label="บันทึกสภา" title="บันทึกสภา"><svg viewBox="0 0 24 24"><use href="#book"/></svg></button>
@@ -77,6 +78,7 @@
 <script src="cards.js"></script>
 <script src="seating.js"></script>
 <script src="council-ai.js"></script>
+<script src="map.js"></script>
 <script src="play.js"></script>
 </body>
 </html>
