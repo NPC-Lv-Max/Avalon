@@ -7,3 +7,5 @@
 GitHub ที่กำหนดไว้คือ https://github.com/NPC-Lv-Max/Avalon (Public) สาขา main
 
 ดู [ขั้นตอนพัฒนาและวิธีติดตั้ง Skills](WORKFLOW.md) สำหรับการเริ่มงานในเครื่องใหม่
+
+[สมุดภาพตัวละคร 13 ตัว](docs/CHARACTERS.md) · [การออกแบบเกม](GAME_DESIGN.md)
