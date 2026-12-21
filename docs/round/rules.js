@@ -1,94 +1,180 @@
-// This is a one-night rehearsal. All hidden information lives on this device.
+'use strict';
+// Local moderator. The UI receives named votes and anonymous quest cards.
 const RoundRules = (() => {
-  const enemy = (role) => role === 'assassin' || role === 'shadow';
-  const pick = (list) => list[Math.floor(Math.random() * list.length)];
+  const sizes = [
+    [2, 3, 2, 3, 3],
+    [2, 3, 4, 3, 4],
+    [2, 3, 3, 4, 4],
+    [3, 4, 4, 5, 5],
+    [3, 4, 4, 5, 5],
+    [3, 4, 4, 5, 5],
+  ];
+  const evilCounts = [2, 2, 3, 3, 3, 4];
+  const optional = ['percival', 'morgana', 'mordred', 'oberon'];
+  const enemy = (role) => ['shadow', 'assassin', 'morgana', 'mordred', 'oberon'].includes(role);
   function shuffle(list) {
-    const result = [...list];
+    const result = list.slice();
     for (let i = result.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [result[i], result[j]] = [result[j], result[i]];
     }
     return result;
   }
-  function deal(preference = 'random') {
-    const deck = ['knight', 'mage', 'shadow', 'assassin', 'knight'];
-    if (!deck.includes(preference)) return shuffle(deck);
-    deck.splice(deck.indexOf(preference), 1);
-    return [preference, ...shuffle(deck)];
+  function counts(n) {
+    if (!Number.isInteger(n) || n < 5 || n > 10) throw new RangeError('Expected 5–10 players');
+    const bad = evilCounts[n - 5];
+    return { good: n - bad, bad };
   }
-  // The human is always cupbearer so even a rejected proposal leads to a playable ritual.
-  function propose(previous, leader) {
-    const third = pick([1, 2, 3, 4].filter((i) => i !== leader && !previous.includes(i)));
-    return [0, leader, third];
-  }
-  function testimony(players) {
-    // Each witness comments on a third person. Never identify the second speaker's role.
-    const [a, b, c, d] = shuffle([1, 2, 3, 4]);
+  function deck(n, extras = []) {
+    const { good, bad } = counts(n);
+    if (new Set(extras).size !== extras.length || extras.some((r) => !optional.includes(r)))
+      throw new Error('Invalid roles');
+    const loyal = ['mage', ...extras.filter((r) => !enemy(r))];
+    const traitors = ['assassin', ...extras.filter(enemy)];
+    if (traitors.length > bad) throw new RangeError('Too many special traitors');
     return [
-      [a, c],
-      [b, d],
-    ].map(([speaker, target]) => {
-      const lie = enemy(players[speaker]) && Math.random() < 0.72;
-      return { speaker, target, accuse: enemy(players[target]) !== lie };
+      ...loyal,
+      ...Array(good - loyal.length).fill('knight'),
+      ...traitors,
+      ...Array(bad - traitors.length).fill('shadow'),
+    ];
+  }
+  function create(n, preference = 'random', extras = []) {
+    const pool = deck(n, extras);
+    const idx = pool.indexOf(preference);
+    if (preference !== 'random' && idx < 0) throw new Error('Role not in this game');
+    const players = idx < 0 ? shuffle(pool) : [...pool.splice(idx, 1), ...shuffle(pool)];
+    const plan = sizes[n - 5].map((size) => ({ size, limit: 1 }));
+    return {
+      players,
+      plan,
+      leader: 0,
+      missions: [],
+      history: [],
+      rejections: 0,
+      mark: null,
+      outcome: null,
+      turn: 'proposal',
+      team: [],
+      votes: [],
+      cards: [],
+      requiredSize: plan[0].size,
+      requiredCurses: 1,
+    };
+  }
+  function known(players, i) {
+    const role = players[i];
+    if (!role) throw new RangeError('Unknown viewer');
+    const allies = [],
+      enemies = [],
+      candidates = [];
+    players.forEach((other, j) => {
+      if (j === i) return;
+      if (enemy(role) && role !== 'oberon' && enemy(other) && other !== 'oberon') allies.push(j);
+      if (role === 'mage' && enemy(other) && other !== 'mordred') enemies.push(j);
+      if (role === 'percival' && (other === 'mage' || other === 'morgana')) candidates.push(j);
     });
+    return { allies, enemies, candidates };
   }
-  function ballot(players, team, humanYes) {
-    // A candidate tends to vote for their own party. Loyal mages can read the group.
-    return players.map((role, i) => {
-      if (i === 0) return humanYes;
-      const infiltrated = team.some((p) => enemy(players[p]));
-      const chance = enemy(role)
-        ? infiltrated
-          ? 0.83
-          : 0.29
-        : role === 'mage'
-          ? infiltrated
-            ? 0.3
-            : 0.92
-          : team.includes(i)
-            ? 0.82
-            : 0.49;
-      return Math.random() < chance;
+  function check(g, turn) {
+    if (g.outcome || g.turn !== turn) throw new Error('Out of turn');
+  }
+  function score(g) {
+    const good = g.missions.filter((m) => m.success).length;
+    return { good, bad: g.missions.length - good };
+  }
+  const accept = (votes) => votes.filter(Boolean).length > votes.length / 2;
+  function vote(g, votes) {
+    check(g, 'proposal');
+    const t = g.team;
+    if (
+      t.length !== g.requiredSize ||
+      new Set(t).size !== t.length ||
+      t.some((i) => !Number.isInteger(i) || !g.players[i])
+    )
+      throw new Error('Invalid team');
+    if (votes.length !== g.players.length || Array.from(votes).some((v) => typeof v !== 'boolean'))
+      throw new Error('Invalid ballot');
+    const pass = accept(votes);
+    g.votes = votes.slice();
+    g.history.push({
+      mission: g.missions.length + 1,
+      attempt: g.rejections + 1,
+      leader: g.leader,
+      team: t.slice(),
+      votes: g.votes.slice(),
+      open: false,
+      pass,
     });
+    g.turn = pass ? 'quest' : 'handover';
+    g.rejections = pass ? 0 : g.rejections + 1;
+    if (g.rejections === 5) g.outcome = 'deadlock';
+    return pass;
   }
-  function submit(players, team, action, size) {
-    if (team.length !== 3 || new Set(team).size !== 3 || !team.includes(0) || team.some((i) => !players[i]))
-      throw Error('Invalid team');
-    if (action !== 'bless' && !(action === 'curse' && enemy(players[0]))) throw Error('Unknown card');
-    // First decide in private, then discard the association between player and card.
-    return shuffle(
-      team.map((i) => {
-        if (i === 0) return action;
-        if (!enemy(players[i])) return 'bless';
-        const both = team.filter((j) => enemy(players[j])).length === 2;
-        const risk = size === 1 ? (both ? 0.8 : 0.14) : both ? 0.55 : 0.78;
-        return Math.random() < risk ? 'curse' : 'bless';
-      }),
-    );
+  const needsMark = (g) => g.turn === 'quest' && g.mark === null && score(g).good === 2;
+  function targets(g) {
+    const assassin = g.players.indexOf('assassin');
+    const { allies } = known(g.players, assassin);
+    return g.players.map((_, i) => i).filter((i) => i !== assassin && !allies.includes(i));
   }
-  // The demo passes one score. A full match can check each prefix without
-  // tying scoring to the number of rejected proposals or the player's role.
-  function wardStatus(gains) {
-    const goal = 6;
-    const nightsLeft = 5 - gains.length;
-    if (nightsLeft < 0 || !gains.every((gain) => [0, 1, 2].includes(gain))) {
-      throw new RangeError('Expected up to five nights with 0, 1 or 2 energy each');
-    }
-    const energy = gains.reduce((total, gain) => total + gain, 0);
-    const needed = Math.max(0, goal - energy);
-    const outcome = needed === 0 ? 'secured' : needed > 2 * nightsLeft ? 'unreachable' : 'open';
-    return { goal, energy, needed, nightsLeft, outcome };
+  // The first accepted team at two successes triggers a sealed prediction.
+  // It cannot be changed, even if that particular quest later fails.
+  function lockTarget(g, i) {
+    if (!needsMark(g) || !targets(g).includes(i)) throw new Error('Invalid prediction');
+    g.mark = i;
+  }
+  function submit(g, humanCard, botCard) {
+    check(g, 'quest');
+    if (needsMark(g)) throw new Error('Missing sealed prediction');
+    if (!g.team.includes(0) && humanCard !== null) throw new Error('Not on the expedition');
+    const cards = g.team.map((i) => {
+      const kind = i === 0 ? humanCard : botCard(g, i, g.requiredCurses);
+      if (kind !== 'bless' && !(kind === 'curse' && enemy(g.players[i])))
+        throw new Error('Illegal quest card');
+      return kind;
+    });
+    g.turn = 'opening';
+    return shuffle(cards);
+  }
+  function resolve(g, cards) {
+    check(g, 'opening');
+    if (cards.length !== g.requiredSize || cards.some((c) => !['bless', 'curse'].includes(c)))
+      throw new Error('Invalid cards');
+    const curses = cards.filter((c) => c === 'curse').length;
+    const mission = { leader: g.leader, team: g.team.slice(), curses, success: curses === 0 };
+    g.missions.push(mission);
+    const { good, bad } = score(g);
+    if (bad === 3) g.outcome = 'sabotage';
+    if (good === 3) g.outcome = g.players[g.mark] === 'mage' ? 'assassination' : 'escaped';
+    g.turn = g.outcome ? 'finished' : 'handover';
+    return mission;
+  }
+  function advance(g) {
+    check(g, 'handover');
+    g.leader = (g.leader + 1) % g.players.length;
+    g.turn = 'proposal';
+    g.votes = [];
+    g.team = [];
+    g.cards = [];
+    g.requiredSize = g.plan[g.missions.length].size;
+    return g.leader;
   }
   return {
-    wardStatus,
-    deal,
-    testimony,
+    create,
+    counts,
+    optional,
+    deck,
     enemy,
-    propose,
-    ballot,
+    known,
+    score,
+    accept,
+    vote,
+    advance,
+    needsMark,
+    targets,
+    lockTarget,
     submit,
-    accept: (votes) => votes.filter(Boolean).length >= 3,
-    gain: (cards, size) => (cards.filter((c) => c === 'curse').length >= 3 - size ? 0 : size),
+    resolve,
   };
 })();
 if (typeof module !== 'undefined') module.exports = RoundRules;

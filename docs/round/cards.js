@@ -7,6 +7,10 @@
     knight:   ['#081c25','#0d474e','#378e89','#abffe7'],
     assassin: ['#1b0918','#621733','#bd383f','#ff8f62'],
     shadow:   ['#140b25','#3c1754','#9252ae','#f4a4ff'],
+    percival: ['#071a38','#134074','#4188b9','#a9efff'],
+    morgana:  ['#230d39','#651757','#b74599','#ffd0f2'],
+    mordred:  ['#170d18','#371928','#844239','#ff764a'],
+    oberon:   ['#171325','#393034','#86513c','#ffd493'],
     bless:    ['#05232e','#07605a','#4aa689','#fff1a2'],
     curse:    ['#21091c','#690d29','#dc2729','#ffae69']
   };
@@ -153,7 +157,67 @@
       +path('M41 127 L49 111 L50 131Z M143 103 L156 96 L151 117Z M154 173 L166 157 L161 178Z M47 172 L60 195 L41 188Z',enamel,tint)
       +star(98,148,18)+star(75,107,7)+star(133,180,8,tint);
   }
-  const icons={back:castle,mage,knight,assassin,shadow,bless,curse};
+  function percival(tint){
+    const pinion=pair(
+      path('M77 150 C72 123 49 119 35 82 Q30 111 46 127 Q43 128 34 121 Q40 144 52 151 L42 149 Q49 170 72 172Z',silver,ink,2)
+      +line('M39 102 Q45 122 67 138 M46 127 Q52 139 66 145 M52 151 L68 154','#586589',2)
+      +path('M40 90 Q42 102 67 124 Q57 107 40 90',white));
+    return pinion
+      +path('M65 153 V137 Q65 100 100 96 Q135 100 135 137 V153 L128 185 L100 215 L72 185Z',metal,ink,2)
+      +path('M100 98 Q134 106 133 138 L100 146Z','#92512c')
+      +pair(path('M67 149 L97 161 V206 L75 182Z',enamel,ink,1.5)
+        +path('M69 156 L90 170 L92 197 L80 181Z',gold)
+        +circle(65,144,10,metal,ink,2)+circle(65,144,5,enamel,ink))
+      +path('M72 132 L100 144 L128 132 L126 154 L100 168 L74 154Z',ink)
+      +pair(line('M78 144 L95 152',tint,3))
+      +path('M100 81 L110 114 L100 172 L90 114Z',gold,ink,1.5)
+      +path('M100 94 L105 114 L100 136 L95 114Z','#126694',ink)
+      +star(100,113,13,tint)+star(65,144,5)+star(135,144,5)+star(85,108,6);
+  }
+  function morgana(tint){
+    const mirror=pair(
+      path('M84 84 C7 109 34 206 91 208 C49 172 55 117 84 84Z',silver,ink,2)
+      +line('M67 101 Q19 151 77 200',white,1.5)
+      +path('M54 124 Q49 146 57 166 L45 145Z',enamel,ink)
+      +star(51,143,8,tint));
+    return mirror
+      +path('M100 79 L110 98 L104 192 L108 218 L100 227 L92 218 L96 192 L90 98Z',metal,ink,1.5)
+      +path('M92 193 L108 193 L100 212Z',tint,ink)
+      +path('M100 91 C149 108 143 175 100 199 C57 175 51 108 100 91Z',gold,ink,2)
+      +path('M100 101 C136 112 136 168 100 189 C64 168 64 112 100 101Z',enamel,ink,1.5)
+      +path('M114 111 L75 149 Q71 128 86 112 L99 105Z M125 135 L87 175 L81 168 L123 123Z',tint)
+      +path('M99 103 L95 138 L108 153 L100 188 L104 155 L89 140Z',ink)
+      +circle(100,95,7,metal,ink)+circle(100,95,4,'#d5458b',ink)
+      +star(78,126,12)+star(119,159,10)+star(94,167,5,tint);
+  }
+  function mordred(tint){
+    const iron='#241829';
+    return pair(path('M98 117 L74 111 L42 75 L49 127 L61 144 L34 129 L53 171 L91 190Z',iron,foil,1.5)
+        +path('M48 91 L63 118 L53 124Z M43 143 L62 169 L52 162Z','#a85135'))
+      +path('M100 69 L114 102 L141 119 L133 179 L100 220 L67 179 L59 119 L86 102Z',iron,foil,2)
+      +path('M100 72 L86 104 L64 121 L70 136 L100 129Z','#774040')
+      +path('M100 72 L110 104 L100 129Z',metal)
+      +path('M60 128 L100 140 L140 128 L134 147 L100 162 L66 147Z','#0e0811')
+      +pair(path('M66 134 L99 147 L96 152 L73 145Z',tint)
+        +path('M68 151 L90 162 L96 207 L77 180Z','#54303b',ink)
+        +line('M76 161 L82 178 M83 165 L88 187',ink,3)
+        +line('M62 126 L90 120 L99 108',foil,1.6))
+      +path('M100 125 L109 149 L100 217 L91 149Z',ink,foil,1.3)
+      +path('M100 132 L106 149 L100 189Z',enamel)
+      +star(78,145,8,'#fff2aa')+star(122,145,8,'#fff2aa');
+  }
+  function oberon(tint){
+    const bark='#21152a';
+    return circle(100,145,61,gold,ink,2)+circle(100,145,57,tint,'#764442',1.5)
+      +path('M44 151 Q69 123 100 154 T155 152 Q139 202 100 202 Q57 197 44 151Z','#d48150')
+      +path('M126 109 Q107 117 120 135 Q99 125 111 112Z',white)
+      +path('M43 194 Q69 200 86 177 L70 180 L86 167 Q86 145 60 142 L32 117 L58 132 L54 110 L68 135 L88 144 L75 109 L55 94 L74 101 L81 75 L84 105 L99 129 L103 102 L121 82 L110 107 L111 136 L131 127 L145 93 L141 124 L166 112 L136 139 L108 150 Q93 170 123 184 L144 178 L134 190 L161 200 L117 197 L134 212 L99 197 L66 216 L78 199Z',bark)
+      +path('M107 168 L135 153 L153 137 L150 153 L173 150 L141 163 L116 181Z M92 124 L96 101 L87 88 L104 101 L95 133Z',bark)
+      +line('M70 193 Q105 178 95 157 L104 134 M119 193 Q100 179 102 165 M74 143 L88 150','#965941',2)
+      +pair(path('M56 110 Q35 102 37 87 Q55 90 56 110 M47 170 Q24 169 24 151 Q45 151 47 170',bark,foil,1.4))
+      +star(100,174,11,foil)+star(64,160,5)+star(123,148,6);
+  }
+  const icons={back:castle,mage,knight,assassin,shadow,percival,morgana,mordred,oberon,bless,curse};
   function art(kind) {
     const [base,mid,bright,tint]=palette[kind];
     const uid='avalonCard'+(++serial)+'-';

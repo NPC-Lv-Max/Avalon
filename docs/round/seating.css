@@ -1,0 +1,94 @@
+/* The second council painting seats six across the far side, then two at
+   each end. Match hit areas to the coins, especially on narrow screens. */
+#stage[data-count]:not([data-count='5']) #poses div {
+  background: none;
+}
+#stage[data-count]:not([data-count='5']) #poses .vacant {
+  opacity: 1;
+  background: #14223966;
+  backdrop-filter: grayscale(95%);
+  pointer-events: none;
+}
+#stage[data-count]:not([data-count='5']) #sword {
+  opacity: 0;
+}
+#stage[data-count]:not([data-count='5']) .seat {
+  --disc: clamp(21px, 6.7cqw, 54px);
+  width: min(9.5cqw, 76px);
+  height: min(8cqw, 70px);
+  border-radius: 6px;
+}
+#stage[data-count]:not([data-count='5']) .socket {
+  position: relative;
+}
+#stage[data-count]:not([data-count='5']) .seat strong {
+  margin: 0;
+  min-width: 0;
+  font-size: clamp(11px, 2.1cqw, 16px);
+  line-height: 1.45;
+  padding: 0.05em 0.28em;
+}
+#stage[data-count]:not([data-count='5']) .seat[data-vote] .socket::after {
+  font-size: clamp(10px, 1.6cqw, 14px);
+  width: 1.2em;
+  inset: -4px -3px auto auto;
+}
+#stage[data-count]:not([data-count='5']) .seat.leader::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  width: clamp(14px, 3.6cqw, 31px);
+  aspect-ratio: 1;
+  bottom: calc(50% + var(--disc) / 2);
+  left: 50%;
+  transform: translateX(-50%);
+  background: center / contain no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1 16 6 14 14 20 13 20 17 14 17 14 22 10 22 10 17 4 17 4 13 10 14 8 6Z' fill='%23ffe69d' stroke='%23402b1e' stroke-width='1.7' stroke-linejoin='round'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 1px 2px #1a0e03);
+}
+
+/* Place outer labels away from the crowded middle and the coin tray. */
+#seats .seat[data-side] strong {
+  top: 50%;
+  left: auto;
+  right: calc(50% + var(--disc) / 2 + 3px);
+  translate: 0 -50%;
+}
+#seats .seat[data-side='right'] strong {
+  left: calc(50% + var(--disc) / 2 + 3px);
+  right: auto;
+}
+
+@container (max-width: 450px) {
+  #stage[data-count]:not([data-count='5']) .seat:is(:nth-child(2), :nth-child(5)) strong {
+    top: calc(50% + var(--disc) / 2 + 5px);
+  }
+  #stage[data-count]:not([data-count='5']) .seat:is(:nth-child(3), :nth-child(4)) strong {
+    top: calc(50% + var(--disc) / 2 + 30px);
+  }
+  #stage[data-count]:not([data-count='5']) .seat:nth-child(3) strong {
+    margin-left: -2cqw;
+  }
+  #stage[data-count]:not([data-count='5']) .seat:nth-child(4) strong {
+    margin-left: 2cqw;
+  }
+  #stage[data-count]:not([data-count='5']) .seat:nth-child(5) strong {
+    margin-left: -2.5cqw;
+  }
+}
+@container (max-width: 318px) {
+  #stage[data-count]:not([data-count='5']) .seat:nth-child(5) strong {
+    margin-left: -4cqw;
+  }
+}
+@container (max-width: 285px) {
+  #stage[data-count='5'] .seat:nth-child(2) strong {
+    margin-left: 3.8cqw;
+  }
+  #stage[data-count='5'] .seat:nth-child(3) strong {
+    margin-left: 1cqw;
+  }
+  #stage[data-count]:not([data-count='5']) .socket:empty::before {
+    font-size: 17px;
+  }
+}
