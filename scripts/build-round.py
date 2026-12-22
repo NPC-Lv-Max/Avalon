@@ -18,8 +18,8 @@ html = (base / 'index.html').read_text()
 html = re.sub(r'<link rel="stylesheet" href="([^"]+\.css)"\s*/?>',
               lambda m: '<style>' + (base / m[1]).read_text() + '</style>', html)
 html, count = re.subn(r"""(src="|url\(["'])([^"']+\.(?:png|woff2))(["'])""", embed, html)
-if count != 7:
-    raise RuntimeError(f'Expected 5 images and 2 fonts but embedded {count}')
+if count != 11:
+    raise RuntimeError(f'Expected 9 images and 2 fonts but embedded {count}')
 html = re.sub(r'<script src="(.*?)"></script>',
               lambda m: '<script>\n' + (base / m[1]).read_text() + '\n</script>', html)
 for file in sorted((base / 'fonts').glob('*OFL.txt')):

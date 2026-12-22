@@ -11,6 +11,8 @@ function pass(g) {
 function resolve(g, curses = 0) {
   const cards = R.submit(g, null, () => 'bless');
   assert.equal(cards.length, g.requiredSize);
+  assert.equal(R.needsMark(g), false);
+  assert.throws(() => R.lockTarget(g, g.players.indexOf('mage')));
   assert.throws(() => R.submit(g, null, () => 'bless'));
   // Exercise the result counter separately from deciding individual cards.
   cards.fill('curse', 0, curses);
@@ -58,6 +60,8 @@ for (let n = 5; n <= 10; n++) {
     }
   }
   assert.equal(g.outcome, 'deadlock');
+  assert.equal(R.needsMark(g), false);
+  assert.throws(() => R.lockTarget(g, g.players.indexOf('mage')));
   assert.throws(() => R.advance(g));
   // Every stop point of a five-stage campaign. No mark or disclosure early.
   for (let mask = 0; mask < 32; mask++) {
@@ -71,23 +75,34 @@ for (let n = 5; n <= 10; n++) {
         assert.equal(m.missions.length, j);
         pass(m);
         assert.throws(() => R.submit(m, 'bless', () => 'bless')); // outside this team
-        if (won === 2 && m.mark === null) {
-          assert.ok(R.needsMark(m));
-          assert.throws(() => R.submit(m, null, () => 'bless'));
-          assert.throws(() => R.lockTarget(m, 0));
-          const target = m.players.indexOf(correct ? 'mage' : 'knight');
-          R.lockTarget(m, target);
-          assert.equal(m.mark, target);
-        }
-        assert.throws(() => R.lockTarget(m, m.players.indexOf('knight')));
+        assert.equal(R.needsMark(m), false);
+        assert.throws(() => R.lockTarget(m, m.players.indexOf('mage')));
         const success = (mask & (1 << j)) === 0;
         resolve(m, success ? 0 : 1);
         assert.equal(m.missions.at(-1).success, success);
         assert.deepEqual(m.players, roles);
         if (success) won++;
         else lost++;
+        assert.equal(m.mark, null);
+        assert.equal(R.needsMark(m), won === 3);
+        if (won === 3) {
+          assert.equal(m.turn, 'assassination');
+          assert.equal(m.outcome, null);
+          assert.throws(() => R.advance(m));
+          assert.throws(() => R.vote(m, unanimous(m)));
+          assert.throws(() => R.submit(m, null, () => 'bless'));
+          for (const i of [0, m.players.indexOf('shadow'), -1, n]) {
+            assert.throws(() => R.lockTarget(m, i));
+          }
+          const target = m.players.indexOf(correct ? 'mage' : 'knight');
+          R.lockTarget(m, target);
+          assert.equal(m.mark, target);
+        }
         if (won === 3 || lost === 3) {
           assert.equal(m.outcome, lost === 3 ? 'sabotage' : correct ? 'assassination' : 'escaped');
+          assert.equal(m.turn, 'finished');
+          assert.equal(R.needsMark(m), false);
+          assert.throws(() => R.lockTarget(m, m.players.indexOf('mage')));
           assert.throws(() => R.advance(m));
           break;
         }

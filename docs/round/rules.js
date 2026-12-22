@@ -111,21 +111,21 @@ const RoundRules = (() => {
     if (g.rejections === 5) g.outcome = 'deadlock';
     return pass;
   }
-  const needsMark = (g) => g.turn === 'quest' && g.mark === null && score(g).good === 2;
+  const needsMark = (g) => g.turn === 'assassination' && g.mark === null && !g.outcome;
   function targets(g) {
     const assassin = g.players.indexOf('assassin');
     const { allies } = known(g.players, assassin);
     return g.players.map((_, i) => i).filter((i) => i !== assassin && !allies.includes(i));
   }
-  // The first accepted team at two successes triggers a sealed prediction.
-  // It cannot be changed, even if that particular quest later fails.
+  // The third successful quest gives the assassin exactly one final guess.
   function lockTarget(g, i) {
-    if (!needsMark(g) || !targets(g).includes(i)) throw new Error('Invalid prediction');
+    if (!needsMark(g) || !targets(g).includes(i)) throw new Error('Invalid assassination target');
     g.mark = i;
+    g.outcome = g.players[i] === 'mage' ? 'assassination' : 'escaped';
+    g.turn = 'finished';
   }
   function submit(g, humanCard, botCard) {
     check(g, 'quest');
-    if (needsMark(g)) throw new Error('Missing sealed prediction');
     if (!g.team.includes(0) && humanCard !== null) throw new Error('Not on the expedition');
     const cards = g.team.map((i) => {
       const kind = i === 0 ? humanCard : botCard(g, i, g.requiredCurses);
@@ -145,8 +145,7 @@ const RoundRules = (() => {
     g.missions.push(mission);
     const { good, bad } = score(g);
     if (bad === 3) g.outcome = 'sabotage';
-    if (good === 3) g.outcome = g.players[g.mark] === 'mage' ? 'assassination' : 'escaped';
-    g.turn = g.outcome ? 'finished' : 'handover';
+    g.turn = g.outcome ? 'finished' : good === 3 ? 'assassination' : 'handover';
     return mission;
   }
   function advance(g) {

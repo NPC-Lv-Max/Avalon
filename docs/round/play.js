@@ -4,7 +4,7 @@ const stage = $('#stage'),
   dock = $('#dock'),
   center = $('#center'),
   dialog = $('dialog');
-let names, anchors, heads, seats;
+let names, anchors, heads, seats, cast;
 const roles = {
   mage: 'เมอร์ลิน',
   assassin: 'มือสังหาร',
@@ -35,24 +35,55 @@ document.head.append(portraits);
 function arrange(n) {
   const layout = Seating.layout(n);
   ({ names, anchors, heads } = layout);
+  const { actors } = layout;
   stage.dataset.count = n;
   $('#council').hidden = n !== 5;
-  $('#wideCouncil').hidden = n === 5;
+  $('#wideCouncil').hidden = n !== 10;
+  const ensemble = $('#ensemble');
+  ensemble.replaceChildren();
+  ensemble.hidden = !actors.length;
+  ensemble.setAttribute('aria-label', 'สภา ' + n + ' คน เอลดันอยู่ทางซ้าย');
+  if (!ensemble.hidden) {
+    const table = document.createElement('div');
+    table.className = 'tabletop';
+    ensemble.append(table);
+  }
+  cast = actors.map(({ key, style, sheet }, i) => {
+    const actor = document.createElement('div');
+    actor.dataset.seat = i;
+    actor.className = 'actor ' + sheet + ' ' + key;
+    actor.style.cssText = style;
+    ensemble.append(actor);
+    return { element: actor, sheet };
+  });
   const picture = n === 5 ? $('#council') : $('#wideCouncil');
   portraits.textContent =
-    '.portrait{background-image:url("' +
-    picture.src +
-    '")}' +
+    (cast.length ? '' : '.portrait{background-image:url("' + picture.src + '")}') +
     layout.portraits.map((style, i) => '.portrait.p' + i + '{' + style + '}').join('');
   $('#seats').replaceChildren();
   $('#poses').replaceChildren();
   seats = anchors.map(([x, y], i) => {
     const el = document.createElement('button');
     el.className = 'seat';
-    if (n > 5 && (i === 0 || i >= 5)) el.dataset.side = x < 50 ? 'left' : 'right';
+    if (n === 10 && (i === 0 || i >= 5)) el.dataset.side = x < 50 ? 'left' : 'right';
+    if (cast.length) {
+      const { side, flank } = actors[i];
+      if (flank) el.dataset.flank = '';
+      if (side) el.dataset.side = side;
+      else el.dataset.far = i;
+    }
     el.style.left = x + '%';
     el.style.top = y + '%';
     el.innerHTML = '<span class="socket"></span><strong></strong>';
+    if (cast.length) {
+      // Give touch browsers an explicit target at the face, so they do
+      // not snap a tap to another player's nearby button.
+      const face = document.createElement('span');
+      face.className = 'faceHit';
+      face.style.left = 'calc(50% + ' + (heads[i][0] - x) + 'cqw)';
+      face.style.top = 'calc(50% + ' + ((heads[i][1] - y) * 941) / 1672 + 'cqw)';
+      el.append(face);
+    }
     el.onclick = () => lock(() => toggleSeat(i));
     $('#seats').append(el);
     if (n === 5) {
@@ -62,12 +93,6 @@ function arrange(n) {
     }
     return el;
   });
-  for (const style of layout.vacant) {
-    const shade = document.createElement('div');
-    shade.className = 'vacant';
-    shade.style.cssText = style;
-    $('#poses').append(shade);
-  }
 }
 const who = (i) => (i === 0 ? 'คุณ' : names[i]);
 const roundName = () => 'ภารกิจที่ ' + (game.missions.length + 1);
@@ -76,7 +101,8 @@ const scoreLine = () => {
   const { good, bad } = R.score(game);
   return 'ฝ่ายอัศวิน ' + good + ' · ฝ่ายโจร ' + bad;
 };
-const portrait = (i) => '<span class="portrait p' + i + '" aria-hidden="true"></span>';
+const portrait = (i) =>
+  '<span class="portrait p' + i + (cast[i] ? ' ' + cast[i].sheet : '') + '" aria-hidden="true"></span>';
 const icon = (id) =>
   '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#' + id + '"/></svg>';
 const quotes = (details = false) =>
@@ -181,7 +207,8 @@ function phase(key, step) {
   $('#log').hidden = !game.seen;
   const atShrine = step > 2 && (key !== 'finish' || stage.classList.contains('away'));
   $('#council').setAttribute('aria-hidden', atShrine || names.length > 5);
-  $('#wideCouncil').setAttribute('aria-hidden', atShrine || names.length === 5);
+  $('#wideCouncil').setAttribute('aria-hidden', atShrine || names.length !== 10);
+  $('#ensemble').setAttribute('aria-hidden', atShrine || !cast.length);
   $('#sanctuary').setAttribute('aria-hidden', !atShrine);
 }
 function pop(heading, html) {
@@ -215,7 +242,7 @@ function roleText() {
     (allies.length ? 'พวกของคุณคือ ' + list(allies) : 'คุณมองไม่เห็นพวกเดียวกัน') +
     '<br>' +
     (own === 'assassin'
-      ? 'ล็อกเป้าเมอร์ลินเมื่ออัศวินชนะ 2 ด่าน'
+      ? 'เมื่ออัศวินผ่านครบ 3 ด่าน คุณทายเมอร์ลินได้ครั้งเดียวเพื่อพลิกชนะ'
       : extraRules[own] || 'เลือกขัดขวางหรือส่งไพ่สำเร็จเพื่อพรางตัว')
   );
 }
@@ -227,6 +254,10 @@ stage.addEventListener('click', (e) => {
   const i = aim(e.clientX, e.clientY, 0, 0, { x: 0, y: 0 });
   if (i >= 0) lock(() => toggleSeat(i));
 });
+function highlightSeat(i, on) {
+  cast[i]?.element.classList.toggle('chosen', on);
+  if (names.length === 5) $('#poses').children[i].classList.toggle('chosen', on);
+}
 function drawSeats(showVotes = false) {
   seats.forEach((seat, i) => {
     const on = game.team.includes(i),
@@ -241,7 +272,7 @@ function drawSeats(showVotes = false) {
         names[i] +
         (showVotes ? (game.votes[i] ? ' เห็นชอบ' : ' คัดค้าน') : on ? ' อยู่ในทีม' : ''),
     );
-    if (names.length === 5) $('#poses').children[i].classList.toggle('chosen', on);
+    highlightSeat(i, on);
     socket(i).innerHTML = showVotes ? Coins.face(game.votes[i] ? 'yes' : 'no') : on ? Coins.face('team') : '';
     seat.querySelector('strong').textContent = i === 0 ? 'คุณ' : names[i];
     if (showVotes) seat.dataset.vote = game.votes[i] ? 'yes' : 'no';
@@ -721,7 +752,7 @@ async function castVote(kind, hit) {
         : 'เลือกทีมใหม่ในด่านเดิม · มติตก ' + game.rejections + '/5',
     roundName() + ' · ' + scoreLine(),
   );
-  if (pass) button('#next', prepareQuest);
+  if (pass) button('#next', ritualScene);
   else if (stop) button('#next', finish);
   else {
     drag($('.blade'), 'sword', passSword);
@@ -759,54 +790,6 @@ async function passSword(hit) {
   );
   game.team = next;
   voting();
-}
-function prepareQuest() {
-  if (!R.needsMark(game)) return ritualScene();
-  const targets = R.targets(game);
-  if (game.players[0] !== 'assassin') {
-    // The assassin reasons from visible votes, never the private role list.
-    const options = targets.map((i) => {
-      const correct = game.history.filter((h) => {
-        const result = game.missions[h.mission - 1];
-        return h.pass && result && h.votes[i] === result.success;
-      }).length;
-      return { i, weight: Math.random() + 0.16 * correct };
-    });
-    R.lockTarget(game, options.sort((a, b) => b.weight - a.weight)[0].i);
-    return ritualScene();
-  }
-  phase('mark', 2);
-  drawSeats();
-  update(
-    'ใครคือเมอร์ลิน',
-    'อัศวินสำเร็จแล้ว 2 ด่าน เลือกเป้าลับก่อนเปิดผล',
-    '<div class="targets">' +
-      targets
-        .map(
-          (i) => '<button data-mark="' + i + '" aria-pressed="false">' + portrait(i) + names[i] + '</button>',
-        )
-        .join('') +
-      '</div>' +
-      primary('ล็อกเป้าหมาย'),
-    'ล็อกได้ครั้งเดียว แม้ด่านนี้จะล้มเหลว',
-    'มือสังหาร · เฉพาะคุณ',
-  );
-  const confirm = $('#next');
-  confirm.disabled = true;
-  dock.querySelectorAll('[data-mark]').forEach(
-    (btn) =>
-      (btn.onclick = () => {
-        dock.querySelectorAll('[data-mark]').forEach((b) => b.setAttribute('aria-pressed', b === btn));
-        confirm.disabled = false;
-        const target = +btn.dataset.mark;
-        confirm.textContent = 'ล็อกเป้า ' + names[target];
-        button('#next', () => {
-          R.lockTarget(game, target);
-          SFX.play('sword');
-          ritualScene();
-        });
-      }),
-  );
 }
 function ritualScene() {
   phase('ritual', 3);
@@ -968,6 +951,7 @@ function results() {
   paintSeal(result.success);
   SFX.play(result.success ? 'success' : 'fail');
   if (game.outcome) return finish();
+  if (R.needsMark(game)) return finalGuess();
   phase('result', 4);
   const next = (game.leader + 1) % names.length;
   update(
@@ -979,6 +963,87 @@ function results() {
   );
   button('#next', () => passSword(null));
 }
+function finalGuess() {
+  // All quest cards have been revealed. Return to the table without the
+  // previous team, leader or vote markers, and keep identities secret.
+  phase('mark', 2);
+  stage.className = 'lastStand';
+  $('#seal')?.remove();
+  $('#seats').hidden = true;
+  $('#sword').hidden = true;
+  seats.forEach((_, i) => highlightSeat(i, false));
+  center.innerHTML = '<span class="blade" aria-hidden="true">' + Relics.sword + '</span>';
+  const targets = R.targets(game);
+  const title = 'อัศวินผ่านครบ 3 ด่าน';
+  if (game.players[0] !== 'assassin') {
+    update(
+      title,
+      'ถ้ามือสังหารทายเมอร์ลินถูก ฝ่ายโจรจะพลิกชนะ',
+      primary('ดูคำทายของมือสังหาร'),
+      'มือสังหารทายได้ครั้งเดียว',
+      scoreLine(),
+    );
+    button('#next', () => {
+      // The bot uses public votes and completed missions, not Merlin's identity.
+      const options = targets.map((i) => {
+        const correct = game.history.filter((h) => {
+          const result = game.missions[h.mission - 1];
+          return h.pass && result && h.votes[i] === result.success;
+        }).length;
+        return { i, weight: Math.random() + 0.16 * correct };
+      });
+      return revealGuess(options.sort((a, b) => b.weight - a.weight)[0].i);
+    });
+    return;
+  }
+  update(
+    'ใครคือเมอร์ลิน',
+    'คุณเป็นมือสังหาร ทายถูกโจรพลิกชนะ',
+    '<div class="targets">' +
+      targets
+        .map(
+          (i) => '<button data-mark="' + i + '" aria-pressed="false">' + portrait(i) + names[i] + '</button>',
+        )
+        .join('') +
+      '</div>' +
+      primary('ยืนยันคำทาย'),
+    'เปลี่ยนใจได้จนกว่าจะยืนยัน ทายได้ครั้งเดียว',
+    title,
+  );
+  const confirm = $('#next');
+  confirm.disabled = true;
+  const choices = dock.querySelectorAll('[data-mark]');
+  choices.forEach((btn) => {
+    btn.onclick = () => {
+      if (busy) return;
+      choices.forEach((b) => b.setAttribute('aria-pressed', b === btn));
+      confirm.disabled = false;
+      const target = +btn.dataset.mark;
+      confirm.textContent = 'ยืนยันคำทาย · ' + names[target];
+      button('#next', () => revealGuess(target));
+    };
+  });
+}
+async function revealGuess(target) {
+  const [x, y] = anchors[target];
+  const blade = center.firstElementChild;
+  const from = point(blade);
+  const rect = stage.getBoundingClientRect();
+  const dest = {
+    x: rect.left + (rect.width * x) / 100,
+    y: rect.top + (rect.height * y) / 100,
+    size: from.size * 0.68,
+  };
+  blade.hidden = true;
+  SFX.play('sword');
+  await floatObject('<span class="blade">' + Relics.sword + '</span>', from, dest, 650, -65);
+  R.lockTarget(game, target);
+  highlightSeat(target, true);
+  center.style.setProperty('--target-x', x + '%');
+  center.style.setProperty('--target-y', y + '%');
+  blade.hidden = false;
+  finish();
+}
 function finish() {
   phase('finish', 4);
   const good = game.outcome === 'escaped';
@@ -987,7 +1052,7 @@ function finish() {
   const reason = {
     deadlock: 'สภาปฏิเสธทีม 5 ครั้งติดกันในด่านเดียว',
     sabotage: 'ภารกิจล้มเหลวครบ 3 ด่าน',
-    assassination: 'มือสังหารล็อกเป้าถูกคน · ' + names[game.mark] + ' คือเมอร์ลิน',
+    assassination: 'มือสังหารทายถูก · ' + names[game.mark] + ' คือเมอร์ลิน',
     escaped: 'มือสังหารเลือก' + names[game.mark] + ' แต่เมอร์ลินคือ' + names[game.players.indexOf('mage')],
   }[game.outcome];
   const summary =
@@ -1105,7 +1170,7 @@ $('#private').onclick = () =>
       roleText() +
       '</p>' +
       (game.players[0] === 'assassin' && game.mark !== null
-        ? '<p>เป้าที่ล็อก · ' + names[game.mark] + '</p>'
+        ? '<p>คำทายของคุณ · ' + names[game.mark] + '</p>'
         : ''),
   );
 $('#log').onclick = () => {
@@ -1209,7 +1274,7 @@ function guide() {
     [
       'sealIcon',
       'ชิงชัย 3 ด่าน',
-      'ภารกิจล้มเหลว 3 ด่าน โจรชนะ เมื่ออัศวินสำเร็จ 2 ด่าน มือสังหารต้องล็อกเป้าลับก่อนทำภารกิจถัดไป หากอัศวินสำเร็จครบ 3 ด่าน จะชนะเมื่อเมอร์ลินรอดเท่านั้น',
+      'ภารกิจล้มเหลว 3 ด่าน โจรชนะทันที เมื่ออัศวินผ่านครบ 3 ด่าน มือสังหารจะได้ทายว่าใครคือเมอร์ลินหนึ่งครั้งก่อนเฉลยบทบาท ทายถูกโจรพลิกชนะ ทายผิดอัศวินชนะ',
     ],
   ];
   pop(

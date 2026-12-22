@@ -8,8 +8,7 @@ window.Seating = (() => {
     ['ไอรา', [79.43, 69.2], [91, 34], '98% 27%'],
   ];
 
-  // Clockwise from Eldan. The six far seats always participate. Add one
-  // person on alternating sides, keeping the gap at the near end of the table.
+  // Original ten-player illustration, with all ten seats occupied.
   const large = [
     ['เอลดัน', [23.03, 46.23], [17.5, 25], 9],
     ['ลีอา', [32.78, 43.78], [30.7, 24.5], 10],
@@ -17,18 +16,97 @@ window.Seating = (() => {
     ['ออเรเลีย', [56.4, 42.83], [56.4, 21.5], 11],
     ['เวสเปอร์', [67.64, 44.21], [70.1, 24.5], 12],
     ['ไอรา', [77.63, 47.18], [82.3, 26.5], 11],
-    [
-      'โอเรน',
-      [78.95, 61.74],
-      [89.9, 43.7],
-      12,
-      7,
-      '86% 33%,93% 30%,100% 43%,100% 62%,95% 50%,86% 69%,76% 65%,78% 56%,85% 49%',
-    ],
-    ['เนวา', [78.17, 76.51], [92.1, 65.5], 13, 9, '96% 49%,100% 57%,100% 100%,74% 100%,76% 74%,86% 69%'],
-    ['มอสส์', [20.51, 76.41], [12, 69.5], 13, 10, '0 65%,9% 56%,19% 64%,16% 71%,22% 74%,26% 100%,0 100%'],
-    ['บราม', [20.45, 61.74], [9.6, 40.5], 11, 8, '0 44%,7% 31%,13% 33%,15% 47%,24% 61%,19% 64%,9% 56%,0 65%'],
+    ['โอเรน', [78.95, 61.74], [89.9, 43.7], 12],
+    ['เนวา', [78.17, 76.51], [92.1, 65.5], 13],
+    ['มอสส์', [20.51, 76.41], [12, 69.5], 13],
+    ['บราม', [20.45, 61.74], [9.6, 40.5], 11],
   ];
+
+  // Source rectangles [left, top, width, height], face centre and portrait
+  // size in pixels in each transparent atlas. No inactive seat is drawn.
+  const sheets = { court: [1254, 1254], chairs: [1199, 1312] };
+  const actors = {
+    lea: ['ลีอา', 'court', [18, 0, 392, 406], [230, 126], 206],
+    rowan: ['โรแวน', 'court', [420, 0, 410, 406], [628, 124], 243],
+    aurelia: ['ออเรเลีย', 'court', [848, 0, 392, 406], [1044, 120], 225],
+    vesper: ['เวสเปอร์', 'court', [18, 411, 392, 410], [215, 565], 264],
+    oren: ['โอเรน', 'court', [420, 411, 410, 410], [625, 544], 240],
+    eldan: ['เอลดัน', 'chairs', [0, 0, 565, 622], [247, 143], 237],
+    ira: ['ไอรา', 'chairs', [634, 0, 565, 622], [943, 154], 260],
+    bram: ['บราม', 'chairs', [0, 640, 565, 650], [251, 782], 240],
+    neva: ['เนวา', 'chairs', [634, 640, 565, 650], [1009, 806], 306],
+  };
+  function atlasStyle(sheet, [x, y, w, h]) {
+    const [sw, sh] = sheets[sheet];
+    return (
+      'background-size:' +
+      (sw / w) * 100 +
+      '% ' +
+      (sh / h) * 100 +
+      '%;background-position:' +
+      (x / (sw - w)) * 100 +
+      '% ' +
+      (y / (sh - h)) * 100 +
+      '%;'
+    );
+  }
+  function layered(n) {
+    const rows = [];
+    function place(key, x, base, width, anchor, side, flank = false) {
+      const [name, sheet, rect, [fx, fy], diameter] = actors[key];
+      const [sx, sy, w, h] = rect;
+      const height = (((width * h) / w) * 1672) / 941;
+      const left = x - width / 2,
+        top = base - height;
+      const head = [left + (width * (fx - sx)) / w, top + (height * (fy - sy)) / h];
+      const portrait = atlasStyle(sheet, [fx - diameter / 2, fy - diameter / 2, diameter, diameter]);
+      const style =
+        'left:' +
+        left +
+        '%;top:' +
+        top +
+        '%;width:' +
+        width +
+        '%;height:' +
+        height +
+        '%;' +
+        atlasStyle(sheet, rect);
+      rows.push({ key, name, head, anchor, portrait, sheet, style, side, flank });
+    }
+    // Clockwise from the player. The rear seats follow the far edge of
+    // the tabletop. At eight players the two knights sit farther back.
+    const crowded = n >= 8;
+    const end = (left) => {
+      const side = left ? 'left' : 'right';
+      if (crowded) {
+        place(left ? 'eldan' : 'ira', left ? 8 : 92, 65, 22.5, [left ? 11 : 89, 55], side, true);
+      } else {
+        place(left ? 'eldan' : 'ira', left ? 10.2 : 89.8, 104, 35, [left ? 23 : 77, 81], side);
+      }
+    };
+    end(true);
+    const back =
+      n % 2 ? ['lea', 'rowan', 'aurelia', 'vesper', 'oren'] : ['lea', 'rowan', 'aurelia', 'vesper'];
+    back.forEach((key, i) => {
+      const five = back.length === 5;
+      const offset = i - (back.length - 1) / 2;
+      const x = 50 + offset * (five ? 14.3 : 17.9);
+      const base = 43 + 5.5 * ((x - 50) / 30) ** 2;
+      place(key, x, base, five ? 17 : 19.3, [50 + offset * (five ? 13.55 : 16.8), base + 4.3]);
+    });
+    end(false);
+    if (crowded) {
+      place('neva', 90.5, 108, 26, [77, 85], 'right');
+      place('bram', 9.5, 108, 26, [23, 85], 'left');
+    }
+    return {
+      names: rows.map((row) => row.name),
+      anchors: rows.map((row) => row.anchor),
+      heads: rows.map((row) => row.head),
+      portraits: rows.map((row) => row.portrait),
+      actors: rows,
+    };
+  }
 
   function portrait([, , [x, y], width]) {
     if (typeof width === 'string') return 'background-size:630% auto;background-position:' + width;
@@ -48,14 +126,14 @@ window.Seating = (() => {
 
   function layout(n) {
     if (!Number.isInteger(n) || n < 5 || n > 10) throw new RangeError('Expected 5 to 10 seats');
-    const seats = n === 5 ? small : large.filter((row) => !row[4] || n >= row[4]);
+    if (n > 5 && n < 10) return layered(n);
+    const seats = n === 5 ? small : large;
     return {
       names: seats.map((row) => row[0]),
       anchors: seats.map((row) => [...row[1]]),
       heads: seats.map((row) => [...row[2]]),
       portraits: seats.map(portrait),
-      vacant:
-        n === 5 ? [] : large.filter((row) => n < row[4]).map((row) => 'clip-path:polygon(' + row[5] + ')'),
+      actors: [],
     };
   }
   return { layout };

@@ -20,7 +20,7 @@ const QuestMap = (() => {
     handover: 'ส่งดาบ',
     vote: 'โหวตทีม',
     voting: 'กำลังลงมติ',
-    mark: 'เตรียมภารกิจ',
+    mark: 'ทายเมอร์ลิน',
     ritual: 'ส่งไพ่ลงจอก',
     mix: 'สับไพ่',
     reveal: 'เปิดผลภารกิจ',
@@ -43,13 +43,14 @@ const QuestMap = (() => {
     const { missions, plan, phase, outcome, rejections } = g;
     const done = missions.length;
     const blocked = outcome === 'deadlock';
-    const finished = Boolean(outcome);
-    const index = phase === 'result' || (finished && !blocked) ? done - 1 : done;
+    // The route closes after the third success, before a winner is known.
+    const questsOver = Boolean(outcome) || phase === 'mark';
+    const index = phase === 'result' || (questsOver && !blocked) ? done - 1 : done;
     const count = g.players.length;
     const title =
       phase === 'intro'
         ? 'วง ' + count + ' คน'
-        : finished
+        : outcome
           ? outcome === 'escaped'
             ? 'อัศวินชนะ'
             : outcome === 'assassination'
@@ -61,13 +62,15 @@ const QuestMap = (() => {
               : 'ทีมผ่านมติ'
             : phase === 'result'
               ? 'ผลด่าน ' + done + (missions[index].success ? ' สำเร็จ' : ' ล้มเหลว')
-              : 'ด่าน ' + (index + 1) + ' · ' + phases[phase];
+              : phase === 'mark'
+                ? phases.mark
+                : 'ด่าน ' + (index + 1) + ' · ' + phases[phase];
     const stops = plan.map(({ size }, i) => {
       const result = missions[i];
       let state = 'upcoming';
       if (result) state = result.success ? 'won' : 'lost';
       else if (i === done && blocked) state = 'blocked';
-      else if (i === done && !finished) state = 'current';
+      else if (i === done && !questsOver) state = 'current';
       const entries = g.history.filter((h) => h.mission === i + 1 && h.open);
       const votes = entries.map((h) => {
         const yes = h.votes.filter(Boolean).length;
@@ -80,7 +83,7 @@ const QuestMap = (() => {
       index,
       title,
       phase,
-      finished,
+      questsOver,
       rejections,
       outcome,
       count,
@@ -88,6 +91,11 @@ const QuestMap = (() => {
       team: g.team.map(who),
       ...RoundRules.score(g),
     };
+  }
+
+  function statusText(state) {
+    if (state === 'upcoming' && report.questsOver) return 'จบภารกิจก่อนถึงด่านนี้';
+    return states[state];
   }
 
   function route(big) {
@@ -117,7 +125,7 @@ const QuestMap = (() => {
             ' ใช้ ' +
             size +
             ' คน · ' +
-            states[state] +
+            statusText(state) +
             '">' +
             '<span class="mapCoin">' +
             size +
@@ -176,13 +184,12 @@ const QuestMap = (() => {
   }
 
   function details(i) {
-    const { stops, phase, title, team, leader, finished } = report;
+    const { stops, phase, title, team, leader, questsOver } = report;
     const { state, size, votes, failures } = stops[i];
     const live = state === 'current';
     const pending = live && ['nominate', 'handover', 'vote', 'voting'].includes(phase);
-    let text = states[state];
+    let text = statusText(state);
     if (live) text = phase === 'result' ? 'ด่านถัดไป' : phases[phase] || title;
-    if (state === 'upcoming' && finished) text = 'จบเกมก่อนถึงด่านนี้';
     let body =
       '<div class="questSummary" data-state="' +
       state +
@@ -202,7 +209,7 @@ const QuestMap = (() => {
         leader +
         (team.length ? '　' + (choosing ? 'เลือกแล้ว' : 'เสนอ') + ' ' + team.join(' · ') : '') +
         '</p>';
-    } else if (!votes.length && !finished) {
+    } else if (!votes.length && !questsOver) {
       body += '<p>จัดทีม ' + size + ' คน · ไพ่ล้มเหลว 1 ใบทำให้ภารกิจล้มเหลว</p>';
     }
     if (live && (phase === 'nominate' || phase === 'vote')) {
@@ -254,7 +261,11 @@ const QuestMap = (() => {
     };
     const hint =
       endings[report.outcome] ||
-      (rejections === 4 ? 'หากทีมถัดไปไม่ผ่าน ฝ่ายโจรชนะทันที' : 'ไม่ผ่านติดกัน 5 ครั้งในด่านเดียว โจรชนะ');
+      (report.phase === 'mark'
+        ? 'อัศวินผ่าน 3 ด่านแล้ว มือสังหารทายเมอร์ลินได้ครั้งเดียว'
+        : rejections === 4
+          ? 'หากทีมถัดไปไม่ผ่าน ฝ่ายโจรชนะทันที'
+          : 'ไม่ผ่านติดกัน 5 ครั้งในด่านเดียว โจรชนะ');
     pop(
       'แผนที่ภารกิจ',
       '<section id="atlas"><div class="mapScore"><span>อัศวิน <b>' +

@@ -129,6 +129,35 @@ def check(page):
     assert 'โจรชนะ' in page.locator('.voteReport').inner_text()
     step('#close', 'finish')
     step('#next', 'intro')
+
+    # Three successes close the route but do not decide the winner. The
+    # human is a minion here, so the bot assassin waits for the last step.
+    start(10)
+    for index in range(3):
+        step('#yes', 'verdict')
+        step('#next', 'ritual')
+        step('#bless', 'reveal')
+        for _ in range(sizes[index] - 1):
+            step('#next', 'reveal')
+        track(*(['won'] * index), 'current')
+        if index < 2:
+            step('#next', 'result')
+            step('#next', 'vote')
+    step('#next', 'mark')
+    assert track('won', 'won', 'won') == 'ทายเมอร์ลิน'
+    assert page.evaluate('game.mark === null && game.outcome === null')
+    page.tap('#mapOpen')
+    assert page.locator('#atlas [aria-current="step"]').count() == 0
+    assert page.locator('#atlas [aria-pressed="true"]').get_attribute('data-quest') == '3'
+    assert 'ไพ่สำเร็จ 4 ใบ' in page.locator('#questDetail').inner_text()
+    assert 'ทายเมอร์ลิน' in page.locator('.voteReport').inner_text()
+    assert 'ชนะ' not in page.locator('#atlas').inner_text()
+    page.tap('#atlas [data-quest="4"]')
+    assert 'จบภารกิจ' in page.locator('#questDetail').inner_text()
+    step('#close', 'mark')
+    step('#next', 'finish')
+    assert 'ชนะ' in track('won', 'won', 'won')
+    step('#next', 'intro')
     step('#next', 'flip')
     step('#mycard', 'role')
     step('#next', 'nominate')

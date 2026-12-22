@@ -1,14 +1,3 @@
-/* The second council painting seats six across the far side, then two at
-   each end. Match hit areas to the coins, especially on narrow screens. */
-#stage[data-count]:not([data-count='5']) #poses div {
-  background: none;
-}
-#stage[data-count]:not([data-count='5']) #poses .vacant {
-  opacity: 1;
-  background: #14223966;
-  backdrop-filter: grayscale(95%);
-  pointer-events: none;
-}
 #stage[data-count]:not([data-count='5']) #sword {
   opacity: 0;
 }
@@ -60,24 +49,24 @@
 }
 
 @container (max-width: 450px) {
-  #stage[data-count]:not([data-count='5']) .seat:is(:nth-child(2), :nth-child(5)) strong {
+  #stage[data-count='10'] .seat:is(:nth-child(2), :nth-child(5)) strong {
     top: calc(50% + var(--disc) / 2 + 5px);
   }
-  #stage[data-count]:not([data-count='5']) .seat:is(:nth-child(3), :nth-child(4)) strong {
+  #stage[data-count='10'] .seat:is(:nth-child(3), :nth-child(4)) strong {
     top: calc(50% + var(--disc) / 2 + 30px);
   }
-  #stage[data-count]:not([data-count='5']) .seat:nth-child(3) strong {
+  #stage[data-count='10'] .seat:nth-child(3) strong {
     margin-left: -2cqw;
   }
-  #stage[data-count]:not([data-count='5']) .seat:nth-child(4) strong {
+  #stage[data-count='10'] .seat:nth-child(4) strong {
     margin-left: 2cqw;
   }
-  #stage[data-count]:not([data-count='5']) .seat:nth-child(5) strong {
+  #stage[data-count='10'] .seat:nth-child(5) strong {
     margin-left: -2.5cqw;
   }
 }
 @container (max-width: 318px) {
-  #stage[data-count]:not([data-count='5']) .seat:nth-child(5) strong {
+  #stage[data-count='10'] .seat:nth-child(5) strong {
     margin-left: -4cqw;
   }
 }
@@ -91,4 +80,94 @@
   #stage[data-count]:not([data-count='5']) .socket:empty::before {
     font-size: 17px;
   }
+}
+/* The stage isolates the scenery, empty table and individual sprites. */
+#ensemble {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  background: url('../art/council/layers/terrace.png') center/cover;
+  pointer-events: none;
+}
+#ensemble .tabletop {
+  position: absolute;
+  z-index: 1;
+  top: 38.5%;
+  left: -3%;
+  width: 106%;
+  height: 70%;
+  background: url('../art/council/layers/table.png') center/100% 100% no-repeat;
+}
+.court {
+  background-image: url('../art/council/layers/court.png');
+}
+.chairs {
+  background-image: url('../art/council/layers/chairs.png');
+}
+.actor {
+  position: absolute;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0.45cqw 0.38cqw #280d1444);
+}
+#stage:is([data-count='6'], [data-count='7']) .actor.chairs,
+.actor.bram,
+.actor.neva {
+  z-index: 2;
+}
+#seats .seat[data-flank][data-side] strong {
+  left: 50%;
+  translate: -50% 0;
+  right: auto;
+  top: auto;
+  bottom: calc(50% + var(--disc) / 2 + 3px);
+}
+#stage #seats .seat.leader[data-flank]::before {
+  bottom: 50%;
+  left: calc(50% + var(--disc) / 2 + 1px);
+  transform: translateY(50%);
+}
+#stage #seats .seat.leader[data-flank][data-side='right']::before {
+  left: auto;
+  right: calc(50% + var(--disc) / 2 + 1px);
+}
+
+.actor.chosen {
+  filter: drop-shadow(0 0 0.45cqw #ffe5a6) brightness(1.08);
+}
+.portrait:is(.court, .chairs) {
+  background-color: #3c4c65;
+}
+@container (max-width: 360px) {
+  #stage:is([data-count='7'], [data-count='9']) .seat:is([data-far='2'], [data-far='4']) strong {
+    top: calc(50% + var(--disc) / 2 + 29px);
+  }
+}
+
+@container (max-width: 300px) {
+  #stage:is([data-count='6'], [data-count='8']) .seat[data-far='3'] strong {
+    margin-left: -1.4cqw;
+  }
+}
+.seat .faceHit {
+  position: absolute;
+  width: 8.5cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+.lastStand #center {
+  top: 65%;
+  pointer-events: none;
+}
+.lastStand #center .blade {
+  width: 4.6cqw;
+  rotate: 20deg;
+  filter: drop-shadow(0 0 0.6cqw #fff0ab);
+}
+[data-phase='finish'] .lastStand #center {
+  top: var(--target-y);
+  left: var(--target-x);
+}
+[data-phase='finish'] .lastStand #center .blade {
+  width: 3.1cqw;
 }

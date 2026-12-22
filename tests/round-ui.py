@@ -8,7 +8,7 @@ source = Path(sys.argv[1] if len(sys.argv) > 1 else 'Avalon-Round.html')
 url = 'http://localhost/round.html'
 
 
-def run(browser, count, role, sizes, *, mobile=False, animate=False, curses=(), deadlock=False):
+def run(browser, count, role, sizes, *, mobile=False, animate=False, curses=(), deadlock=False, miss=False):
     width, height = (375, 812) if mobile else (1366, 810)
     page = browser.new_page(viewport=dict(width=width, height=height), has_touch=mobile,
                             is_mobile=mobile, reduced_motion='no-preference' if animate else 'reduce')
@@ -121,6 +121,7 @@ def run(browser, count, role, sizes, *, mobile=False, animate=False, curses=(), 
         tap('#next')
         state('finish')
         assert page.evaluate('game.outcome') == 'deadlock'
+        assert page.evaluate('game.mark') is None
 
     for quest, size in enumerate(sizes if not deadlock else [], 1):
         state('vote')
@@ -144,16 +145,9 @@ def run(browser, count, role, sizes, *, mobile=False, animate=False, curses=(), 
             assert 'เห็นชอบ' in page.locator('dialog').inner_text()
             tap('#close')
         tap('#next')
-        if role == 'assassin' and quest == 3:
-            state('mark')
-            assert page.evaluate('game.mark') is None
-            assert page.locator('#center .card').count() == 0
-            target = players.index('mage')
-            tap(f'[data-mark="{target}"]')
-            tap('#next')
         state('ritual')
-        if role == 'assassin' and quest == 3:
-            assert page.evaluate('game.mark') == target
+        assert page.evaluate('game.mark === null && game.outcome === null')
+        assert page.locator('[data-mark]').count() == 0
 
         if role == 'mage' and quest == 1:
             assert not page.evaluate('game.team.includes(0)')
@@ -177,11 +171,37 @@ def run(browser, count, role, sizes, *, mobile=False, animate=False, curses=(), 
             tap('#next')
             if opened < size:
                 page.wait_for_function('n => game.opened === n && !busy', arg=opened)
-        state('finish' if quest == len(sizes) else 'result')
+        end = quest == len(sizes)
+        guess = end and len(curses) < 3
+        state('mark' if guess else 'finish' if end else 'result')
         assert page.evaluate('game.missions.length') == quest
         assert page.evaluate('game.missions.at(-1).curses') == int(quest in curses)
         expected = quest not in curses
         assert page.evaluate('game.missions.at(-1).success') == expected
+        if guess:
+            assert page.evaluate('game.mark === null && game.outcome === null && R.score(game).good === 3')
+            assert page.locator('#disclose, #center .card').count() == 0
+            assert page.locator('#center .blade').is_visible()
+            if role == 'assassin':
+                assert page.locator('#next').is_disabled()
+                choices = page.eval_on_selector_all('[data-mark]', 'els => els.map(e => +e.dataset.mark)')
+                assert set(choices) == {i for i, r in enumerate(players) if r in ('mage', 'knight')}
+                target = players.index('knight' if miss else 'mage')
+                # Changing the draft choice does not use the one allowed guess.
+                tap(f'[data-mark="{next(i for i in choices if i != target)}"]')
+                tap(f'[data-mark="{target}"]')
+                assert page.evaluate('game.mark === null && game.outcome === null')
+                assert page.locator('[data-mark][aria-pressed=true]').count() == 1
+            else:
+                assert page.locator('[data-mark]').count() == 0
+            tap('#next')
+            state('finish')
+            assert page.evaluate('game.mark !== null && game.turn === "finished"')
+            if role == 'assassin':
+                assert page.evaluate('game.mark') == target
+            assert page.locator('[data-mark]').count() == 0
+        elif end:
+            assert page.evaluate('game.mark') is None
         if quest < len(sizes):
             assert page.evaluate('game.outcome') is None
             assert page.locator('#disclose').count() == 0
@@ -190,7 +210,7 @@ def run(browser, count, role, sizes, *, mobile=False, animate=False, curses=(), 
     if not deadlock:
         outcome = page.evaluate('game.outcome')
         if role == 'assassin':
-            assert outcome == 'assassination'
+            assert outcome == ('escaped' if miss else 'assassination')
         elif len(sizes) == 3 and len(curses) == 3:
             assert outcome == 'sabotage'
         else:
@@ -252,6 +272,7 @@ def private_views(browser):
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path='/usr/bin/chromium')
     run(browser, 5, 'assassin', [2, 3, 2], mobile=True, animate=True)
+    run(browser, 9, 'assassin', [3, 4, 4, 5], mobile=True, curses=(3,), miss=True)
     run(browser, 7, 'mage', [2, 3, 3])
     run(browser, 6, 'knight', [2], mobile=True, deadlock=True)
     run(browser, 10, 'shadow', [3, 4, 4, 5, 5], mobile=True, curses=(1, 4))
