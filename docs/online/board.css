@@ -1,0 +1,312 @@
+.board-host {
+  width: 100%;
+  aspect-ratio: 1672 / 941;
+  position: relative;
+  container-type: inline-size;
+  color: #fff1d0;
+}
+.board-host .bt-frame {
+  --token-size: clamp(23px, 6.2cqw, 63px);
+  --label-width: 12.6cqw;
+  position: absolute;
+  isolation: isolate;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 48% 48% 1.2cqw 1.2cqw / 15% 15% 1.2cqw 1.2cqw;
+  outline: 1px solid var(--gold, #f0cb86);
+  outline-offset: 3px;
+  background: #3c506c url('../art/council/layers/terrace.png') center / cover;
+  box-shadow: 0 1cqw 3cqw #0004;
+  user-select: none;
+}
+.board-host .bt-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px #f9d790,
+    inset 0 -1.4cqw 4cqw #240f1344;
+  pointer-events: none;
+}
+.board-host .bt-frame[data-count='5'] {
+  --label-width: 18cqw;
+  --token-size: clamp(25px, 7.3cqw, 68px);
+  background-image: url('../art/council/5.png');
+}
+.board-host .bt-frame[data-count='10'] {
+  --label-width: 10cqw;
+  background-image: url('../art/council/10.png');
+}
+.board-host .bt-actor {
+  position: absolute;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0.45cqw 0.38cqw #280d1444);
+  transition: filter 0.22s;
+}
+.board-host .bt-court {
+  background-image: url('../art/council/layers/court.png');
+}
+.board-host .bt-chairs {
+  background-image: url('../art/council/layers/chairs.png');
+}
+.board-host .bt-frame:is([data-count='6'], [data-count='7']) .bt-chairs,
+.board-host .bt-neva,
+.board-host .bt-bram {
+  z-index: 2;
+}
+.board-host .bt-lit {
+  filter: drop-shadow(0 0 0.5cqw #ffdc85) brightness(1.12);
+}
+.board-host .bt-table {
+  position: absolute;
+  z-index: 1;
+  top: 38.5%;
+  left: -3%;
+  width: 106%;
+  height: 70%;
+  background: url('../art/council/layers/table.png') center/100% 100% no-repeat;
+}
+
+/* Each numbered seat sits on its painted coin. The hit area extends to the helmet. */
+.board-host .bt-seat {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  translate: -50% -50%;
+  margin: 0;
+  padding: 0;
+  width: var(--token-size);
+  height: var(--token-size);
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  background: radial-gradient(circle at 35% 24%, #354460, #071728 76%);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 1px #ffd99a,
+    inset 0 0 0 3px #332219,
+    inset 0 0 0 4px #b5844d,
+    0 2px 4px #260d0699;
+  color: #fff1d0;
+  font:
+    600 clamp(12px, 2.4cqw, 24px) / 1 Georgia,
+    serif;
+  overflow: visible;
+  touch-action: manipulation;
+}
+.board-host .bt-seat.bt-you {
+  background: radial-gradient(circle at 35% 25%, #278885, #00323a);
+}
+.board-host .bt-hit {
+  position: absolute;
+  width: 10cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+.board-host button.bt-seat {
+  cursor: pointer;
+}
+.board-host button.bt-seat:is(:hover, :focus-visible, .bt-aim) {
+  outline: 2px solid #fff4b9;
+  outline-offset: 2px;
+}
+.board-host .bt-name {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 50%;
+  translate: -50%;
+  max-width: var(--label-width);
+  padding: 0 0.4em;
+  box-sizing: border-box;
+  font:
+    500 clamp(11px, 1.8cqw, 18px) / 1.55 Text,
+    sans-serif;
+  color: #fff6df;
+  border: 1px solid #dfbb7a;
+  background: #0c1b2e;
+  border-radius: 4px;
+  box-shadow: 0 2px 4px #27100866;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.board-host .bt-upper .bt-name {
+  top: auto;
+  bottom: calc(100% + 2px);
+}
+.board-host .bt-left .bt-name,
+.board-host .bt-right .bt-name {
+  max-width: 15cqw;
+  top: 50%;
+  translate: 0 -50%;
+  left: calc(100% + 3px);
+}
+.board-host .bt-left .bt-name {
+  left: auto;
+  right: calc(100% + 3px);
+}
+.board-host .bt-you .bt-name {
+  background: #0b5155;
+}
+.board-host .bt-leader {
+  position: absolute;
+  left: 0%;
+  top: -7%;
+  width: 44%;
+  aspect-ratio: 140/500;
+  translate: -62% -48%;
+  rotate: 22deg;
+  filter: drop-shadow(0 1px 1px #1f0b00);
+  pointer-events: none;
+}
+.board-host .bt-right .bt-leader {
+  left: 100%;
+  translate: -38% -48%;
+  rotate: -22deg;
+}
+.board-host :is(.bt-left, .bt-right) .bt-leader {
+  top: -30%;
+  left: 50%;
+  translate: -50% -70%;
+  rotate: 12deg;
+}
+.board-host .bt-token {
+  position: absolute;
+  inset: 0;
+}
+.board-host .bt-selected .bt-number {
+  position: absolute;
+  z-index: 1;
+  right: -12%;
+  top: -15%;
+  padding: 0.15em;
+  min-width: 1.28em;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: #322014;
+  color: #ffecb9;
+  border: 1px solid #ffecb9;
+  border-radius: 50%;
+  font-size: max(11px, 0.68em);
+}
+.board-host .bt-selected .bt-name {
+  color: #281503;
+  background: #ffdf9c;
+  border-color: #fff6b4;
+}
+.board-host .bt-purse {
+  position: absolute;
+  z-index: 5;
+  top: 80%;
+  left: 50%;
+  translate: -50% -50%;
+  width: clamp(34px, 10.8cqw, 100px);
+  aspect-ratio: 1;
+  touch-action: none;
+  filter: drop-shadow(0 3px 4px #2e120c99);
+  cursor: grab;
+}
+.board-host .bt-purse:active {
+  cursor: grabbing;
+}
+.board-host .bt-empty {
+  visibility: hidden;
+}
+.board-host .bt-deck {
+  position: absolute;
+  z-index: 3;
+  top: 74%;
+  left: 50%;
+  width: 10cqw;
+  aspect-ratio: 2/3;
+  translate: -50% -50%;
+  filter: drop-shadow(0 3px 5px #1e0e0dbb);
+  pointer-events: none;
+}
+.board-host .bt-card {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 95%;
+  filter: drop-shadow(0 0 2px #120b05);
+}
+.board-host .bt-frame[data-phase='ritual'] {
+  background-image: url('../art/council/shrine.png');
+}
+.board-host .bt-cup {
+  position: absolute;
+  top: 57%;
+  left: 50%;
+  translate: -50% -50%;
+  width: 22%;
+  aspect-ratio: 270 / 300;
+  filter: drop-shadow(0 2px 7px #28112188);
+}
+.board-host .bt-offering {
+  position: absolute;
+  z-index: 10;
+  aspect-ratio: 2/3;
+  translate: -50% -50%;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 5px #22160d66);
+}
+.board-host .bt-blade {
+  position: absolute;
+  z-index: 3;
+  width: 5.6cqw;
+  top: 65%;
+  left: 50%;
+  aspect-ratio: 140/500;
+  translate: -50% -50%;
+  rotate: 20deg;
+  filter: drop-shadow(0 0 1cqw #fff5bb);
+}
+.board-host [data-phase='finish'] .bt-blade {
+  width: 3.2cqw;
+}
+.board-host svg {
+  display: block;
+  pointer-events: none;
+}
+@container (max-width: 440px) {
+  .board-host .bt-seat:not(.bt-you) .bt-name {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .board-host .bt-cup {
+    animation: bt-beacon 2.5s ease-in-out infinite alternate;
+  }
+  .board-host .bt-card {
+    animation: bt-spread 0.65s ease-out;
+  }
+  .board-host .bt-blade {
+    animation: bt-strike 0.52s ease-out;
+  }
+}
+@keyframes bt-beacon {
+  from {
+    filter: drop-shadow(0 0 1.2cqw #ffca5c99);
+  }
+  to {
+    filter: drop-shadow(0 0 2.2cqw #fff6c9);
+  }
+}
+@keyframes bt-spread {
+  from {
+    rotate: 0deg;
+    scale: 0.75;
+  }
+}
+@keyframes bt-strike {
+  from {
+    transform: translateY(-180%) rotate(-35deg);
+  }
+  70% {
+    transform: translateY(5%);
+  }
+}

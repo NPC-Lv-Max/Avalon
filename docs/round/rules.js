@@ -1,5 +1,5 @@
 'use strict';
-// Local moderator. The UI receives named votes and anonymous quest cards.
+// Shared rules. The online moderator supplies a secure random index generator.
 const RoundRules = (() => {
   const sizes = [
     [2, 3, 2, 3, 3],
@@ -12,10 +12,10 @@ const RoundRules = (() => {
   const evilCounts = [2, 2, 3, 3, 3, 4];
   const optional = ['percival', 'morgana', 'mordred', 'oberon'];
   const enemy = (role) => ['shadow', 'assassin', 'morgana', 'mordred', 'oberon'].includes(role);
-  function shuffle(list) {
+  function shuffle(list, draw = (limit) => Math.floor(Math.random() * limit)) {
     const result = list.slice();
     for (let i = result.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = draw(i + 1);
       [result[i], result[j]] = [result[j], result[i]];
     }
     return result;
@@ -27,8 +27,8 @@ const RoundRules = (() => {
   }
   function deck(n, extras = []) {
     const { good, bad } = counts(n);
-    if (new Set(extras).size !== extras.length || extras.some((r) => !optional.includes(r)))
-      throw new Error('Invalid roles');
+    if (new Set(extras).size !== extras.length || Array.from(extras).some((r) => !optional.includes(r)))
+      throw new RangeError('Invalid roles');
     const loyal = ['mage', ...extras.filter((r) => !enemy(r))];
     const traitors = ['assassin', ...extras.filter(enemy)];
     if (traitors.length > bad) throw new RangeError('Too many special traitors');
@@ -39,12 +39,16 @@ const RoundRules = (() => {
       ...Array(bad - traitors.length).fill('shadow'),
     ];
   }
-  function create(n, preference = 'random', extras = []) {
+  function planFor(n) {
+    counts(n);
+    return sizes[n - 5].map((size) => ({ size, limit: 1 }));
+  }
+  function create(n, preference = 'random', extras = [], draw) {
     const pool = deck(n, extras);
     const idx = pool.indexOf(preference);
     if (preference !== 'random' && idx < 0) throw new Error('Role not in this game');
-    const players = idx < 0 ? shuffle(pool) : [...pool.splice(idx, 1), ...shuffle(pool)];
-    const plan = sizes[n - 5].map((size) => ({ size, limit: 1 }));
+    const players = idx < 0 ? shuffle(pool, draw) : [...pool.splice(idx, 1), ...shuffle(pool, draw)];
+    const plan = planFor(n);
     return {
       players,
       plan,
@@ -84,15 +88,18 @@ const RoundRules = (() => {
     return { good, bad: g.missions.length - good };
   }
   const accept = (votes) => votes.filter(Boolean).length > votes.length / 2;
+  function validTeam(g, t) {
+    return (
+      Array.isArray(t) &&
+      t.length === g.requiredSize &&
+      new Set(t).size === t.length &&
+      Array.from(t).every((i) => Number.isInteger(i) && !!g.players[i])
+    );
+  }
   function vote(g, votes) {
     check(g, 'proposal');
     const t = g.team;
-    if (
-      t.length !== g.requiredSize ||
-      new Set(t).size !== t.length ||
-      t.some((i) => !Number.isInteger(i) || !g.players[i])
-    )
-      throw new Error('Invalid team');
+    if (!validTeam(g, t)) throw new Error('Invalid team');
     if (votes.length !== g.players.length || Array.from(votes).some((v) => typeof v !== 'boolean'))
       throw new Error('Invalid ballot');
     const pass = accept(votes);
@@ -124,17 +131,17 @@ const RoundRules = (() => {
     g.outcome = g.players[i] === 'mage' ? 'assassination' : 'escaped';
     g.turn = 'finished';
   }
-  function submit(g, humanCard, botCard) {
+  const legalCard = (role, kind) => kind === 'bless' || (kind === 'curse' && enemy(role));
+  function submit(g, humanCard, botCard, draw) {
     check(g, 'quest');
     if (!g.team.includes(0) && humanCard !== null) throw new Error('Not on the expedition');
     const cards = g.team.map((i) => {
       const kind = i === 0 ? humanCard : botCard(g, i, g.requiredCurses);
-      if (kind !== 'bless' && !(kind === 'curse' && enemy(g.players[i])))
-        throw new Error('Illegal quest card');
+      if (!legalCard(g.players[i], kind)) throw new Error('Illegal quest card');
       return kind;
     });
     g.turn = 'opening';
-    return shuffle(cards);
+    return shuffle(cards, draw);
   }
   function resolve(g, cards) {
     check(g, 'opening');
@@ -160,6 +167,7 @@ const RoundRules = (() => {
   }
   return {
     create,
+    planFor,
     counts,
     optional,
     deck,
@@ -167,6 +175,8 @@ const RoundRules = (() => {
     known,
     score,
     accept,
+    validTeam,
+    legalCard,
     vote,
     advance,
     needsMark,

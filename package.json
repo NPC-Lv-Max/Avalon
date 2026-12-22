@@ -1,0 +1,12 @@
+{
+  "name": "avalon-council",
+  "private": true,
+  "version": "0.2.0",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node server/http.cjs",
+    "test": "node tests/round-rules.cjs && node tests/council-ai.cjs && node tests/match.cjs && node --test tests/rooms.cjs"
+  }
+}

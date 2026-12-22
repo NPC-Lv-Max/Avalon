@@ -1,0 +1,530 @@
+/* Each group painting is 768 by 512 at half size. Crop the book page
+   and the round portrait separately so crowns and masks stay in frame. */
+.ward-art {
+  background: var(--painting) var(--page) 0 / auto 109% no-repeat;
+}
+.ward-face {
+  box-sizing: border-box;
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+  width: 1em;
+  height: 1em;
+  flex: none;
+  overflow: hidden;
+  border: max(1px, 0.035em) solid #dbb575;
+  border-radius: 50%;
+  background-size: var(--crop) auto;
+  background-position: var(--mask);
+  box-shadow:
+    0 0 0 2px #071223,
+    0 3px 10px #01091285;
+}
+.ward-id-0,
+.ward-id-1,
+.ward-id-2 {
+  --painting: url('../art/characters/knights.png');
+}
+.ward-id-3,
+.ward-id-4,
+.ward-id-5 {
+  --painting: url('../art/characters/mages.png');
+}
+.ward-id-6,
+.ward-id-7,
+.ward-id-8 {
+  --painting: url('../art/characters/clergy.png');
+}
+.ward-id-9,
+.ward-id-10,
+.ward-id-11 {
+  --painting: url('../art/characters/royals.png');
+}
+.ward-id-12 {
+  --painting: url('../art/characters/secret.png');
+}
+.ward-id-0 {
+  --page: 2.55%;
+  --mask: 11.8% 10.15%;
+  --crop: 745.63%;
+}
+.ward-id-1 {
+  --page: 47.56%;
+  --mask: 48.48% 7.71%;
+  --crop: 698.18%;
+}
+.ward-id-2 {
+  --page: 95.2%;
+  --mask: 86.5% 6.31%;
+  --crop: 662.07%;
+}
+.ward-id-3 {
+  --page: 9.11%;
+  --mask: 16.77% 7.98%;
+  --crop: 564.71%;
+}
+.ward-id-4 {
+  --page: 50.94%;
+  --mask: 50% 19.23%;
+  --crop: 518.92%;
+}
+.ward-id-5 {
+  --page: 92.58%;
+  --mask: 84.28% 3.58%;
+  --crop: 568.89%;
+}
+.ward-id-6 {
+  --page: 6.3%;
+  --mask: 16.41% 9.34%;
+  --crop: 662.07%;
+}
+.ward-id-7 {
+  --page: 50.19%;
+  --mask: 50% 4.97%;
+  --crop: 590.77%;
+}
+.ward-id-8 {
+  --page: 94.45%;
+  --mask: 87.01% 8.05%;
+  --crop: 577.44%;
+}
+.ward-id-9 {
+  --page: 7.05%;
+  --mask: 14.39% 7.62%;
+  --crop: 614.4%;
+}
+.ward-id-10 {
+  --page: 50.38%;
+  --mask: 50.32% 8.36%;
+  --crop: 568.89%;
+}
+.ward-id-11 {
+  --page: 94.64%;
+  --mask: 86.8% 6.44%;
+  --crop: 619.35%;
+}
+.ward-id-12 {
+  --page: 50%;
+  --mask: 50% 3.49%;
+  --crop: 272%;
+}
+
+.ward-dye-1,
+.ward-dyes [data-tint='1'] {
+  --dye: #2455b8;
+}
+.ward-dye-2,
+.ward-dyes [data-tint='2'] {
+  --dye: #b72149;
+}
+.ward-art:is(.ward-dye-1, .ward-dye-2) {
+  background-image:
+    radial-gradient(ellipse 51% 43% at 50% 52%, var(--dye) 0 53%, transparent), var(--painting);
+  background-blend-mode: color, normal;
+  background-size:
+    100% 100%,
+    auto 109%;
+  background-position:
+    center,
+    var(--page) 0;
+}
+.ward-face:is(.ward-dye-1, .ward-dye-2) {
+  background-image: linear-gradient(var(--dye), var(--dye)), var(--painting);
+  background-size:
+    100% 100%,
+    var(--crop) auto;
+  background-position: center, var(--mask);
+  border-color: color-mix(in srgb, var(--dye) 50%, white);
+}
+.ward-mystery {
+  display: inline-grid;
+  place-items: center;
+  background: radial-gradient(#35455c, #0b192e);
+  color: var(--gold);
+  font-family: Georgia, serif;
+}
+.ward-face.ward-mystery::after {
+  content: '?';
+  font-size: 0.6em;
+}
+.ward-room {
+  --soft-ward: #c6d3de;
+  width: min(100%, 960px);
+  margin: 0 auto;
+  padding: clamp(12px, 2.5vw, 36px) 0;
+  color: var(--ivory);
+  text-align: left;
+  container-type: inline-size;
+}
+.ward-room button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  font: inherit;
+  color: inherit;
+  padding: 0;
+  min-height: 44px;
+  border-radius: 3px;
+  line-height: 1.48;
+}
+.ward-room button:focus-visible {
+  outline: 2px solid #97eafa;
+  outline-offset: 3px;
+}
+.ward-room :is(h1, h2, h3, p) {
+  margin: 0;
+}
+.ward-room :is(h1, h2) {
+  font:
+    700 clamp(24px, 4cqw, 38px) / 1.3 Ink,
+    serif;
+}
+.ward-room small,
+.ward-name > span {
+  color: var(--gold);
+  font-size: clamp(13px, 2cqw, 16px);
+}
+.ward-room .ward-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 16px;
+  border-bottom: 1px solid var(--line);
+  background: none;
+}
+.ward-room .ward-link {
+  gap: 12px;
+  color: var(--gold);
+  padding-inline: clamp(10px, 3.3cqw, 26px);
+  border: 1px solid var(--line);
+  font-size: clamp(14px, 2cqw, 17px);
+}
+.ward-link span {
+  font:
+    24px Georgia,
+    serif;
+}
+.ward-room .ward-link:hover {
+  background: #ebc27818;
+}
+.ward-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.15fr);
+  grid-template-areas: 'frame selection' 'frame gallery';
+  align-items: center;
+  row-gap: 20px;
+  column-gap: clamp(36px, 6cqw, 68px);
+  padding-block: 28px 16px;
+}
+.ward-frame {
+  grid-area: frame;
+  position: relative;
+  width: min(100%, 274px);
+  justify-self: center;
+  border-radius: 50% 50% 5px 5px / 18% 18% 5px 5px;
+  border: 1px solid #eac47a;
+  box-shadow:
+    0 0 0 4px #071524,
+    0 0 0 5px #ad8048,
+    0 20px 36px #0309126b;
+  background: #14243b;
+}
+.ward-hero {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1/2;
+  border-radius: inherit;
+  box-shadow: inset 0 -30px 34px -18px #401a09b8;
+}
+.ward-hero.ward-mystery {
+  display: flex;
+  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  font:
+    700 65px Georgia,
+    serif;
+  gap: 12px;
+}
+.ward-selection {
+  grid-area: selection;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: center;
+}
+.ward-room .ward-name {
+  grid-row: span 2;
+}
+.ward-room .ward-name h2 {
+  font-size: clamp(25px, 5cqw, 47px);
+}
+.ward-room .ward-name small {
+  color: var(--soft-ward);
+}
+.ward-selection .ward-action {
+  width: 100%;
+  min-height: 48px;
+  gap: 8px;
+  padding: 6px;
+  color: #2c1b0d;
+  background: linear-gradient(#ffebbb, #d8a455);
+  border: 1px solid #ffdda0;
+  box-shadow:
+    inset 0 0 0 3px #fce4ac,
+    inset 0 0 0 4px #8c6236;
+  font-weight: 700;
+  font-size: clamp(14px, 2.3cqw, 17px);
+}
+.ward-selection .ward-action:disabled {
+  color: var(--gold);
+  box-shadow: none;
+  background: #0916267d;
+  border-color: var(--line);
+  cursor: default;
+}
+.ward-selection .ward-action:hover:enabled {
+  filter: brightness(1.08);
+}
+.ward-hint,
+.ward-dyes {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+  min-width: 182px;
+  min-height: 26px;
+  color: var(--soft-ward);
+  font-size: clamp(13px, 1.85cqw, 16px);
+}
+.ward-dyes button {
+  width: 46px;
+}
+.ward-dyes button span {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: white;
+  border: 1px solid #ffe1a4b0;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 30% 15%, #ffffffad, transparent 50%, #05041b52), var(--dye, #cc973c);
+}
+.ward-dyes button[aria-pressed='true'] span {
+  box-shadow:
+    0 0 0 3px #071524,
+    0 0 0 5px var(--gold);
+}
+.ward-dress .ward-action {
+  grid-column: 1 / -1;
+}
+.ward-missions .ward-action {
+  grid-column: 2;
+}
+.ward-gallery {
+  grid-area: gallery;
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+  align-self: start;
+}
+.ward-gallery h3 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font:
+    700 clamp(17px, 2.6cqw, 21px) / 1.5 Ink,
+    serif;
+}
+.ward-gallery h3::after {
+  order: 1;
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.ward-gallery h3 span {
+  order: 2;
+  font:
+    500 clamp(13px, 2cqw, 15px) Text,
+    sans-serif;
+  color: var(--gold);
+}
+.ward-roster,
+.ward-steps {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px 5px;
+}
+.ward-room .ward-option {
+  flex-direction: column;
+  gap: 6px;
+  font-size: clamp(13px, 2cqw, 16px);
+  align-self: start;
+  color: var(--soft-ward);
+}
+.ward-option .ward-face {
+  font-size: clamp(40px, 7.2cqw, 68px);
+  border-width: 2px;
+}
+.ward-token {
+  position: relative;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.ward-token.ward-locked .ward-face {
+  filter: saturate(0.58) brightness(0.76);
+}
+.ward-token b {
+  position: absolute;
+  bottom: -2px;
+  right: -3px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  font-size: 13px;
+  color: #132035;
+  border: 1px solid var(--gold);
+  background: var(--gold);
+}
+.ward-locked b {
+  color: var(--gold);
+  background: #111c2b;
+}
+.ward-room .ward-option:is([aria-pressed='true'], :hover) {
+  color: var(--gold);
+}
+.ward-option[aria-pressed='true'] .ward-face {
+  filter: none;
+  box-shadow:
+    0 0 0 2px #051326,
+    0 0 0 4px #ffde98,
+    0 0 20px #edb56355;
+}
+.ward-room .ward-roster .ward-option:last-child {
+  grid-column: 1/-1;
+  flex-direction: row;
+  gap: 15px;
+  margin-top: 2px;
+}
+.ward-roster .ward-option:last-child .ward-face {
+  font-size: 42px;
+}
+.ward-track {
+  display: grid;
+  gap: 12px;
+}
+.ward-steps {
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  grid-template-columns: none;
+  position: relative;
+}
+.ward-steps::before {
+  content: '';
+  position: absolute;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 4%, var(--gold) 25% 75%, transparent 96%);
+  left: 5%;
+  right: 5%;
+  top: clamp(20px, 3.6cqw, 34px);
+}
+.ward-room .ward-steps button {
+  gap: 3px;
+}
+.ward-room .ward-steps small {
+  font-size: clamp(12px, 1.7cqw, 14px);
+  color: var(--gold);
+}
+.ward-gallery p,
+.ward-room .ward-foot {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  text-align: center;
+  color: var(--gold);
+  font-size: clamp(13px, 2cqw, 16px);
+}
+.ward-room .ward-foot {
+  color: var(--soft-ward);
+  padding: 12px 0;
+}
+@container (max-width: 739px) {
+  .ward-layout {
+    grid-template-areas: 'frame selection' 'gallery gallery';
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    gap: 24px clamp(10px, 4vw, 32px);
+    padding: 21px 0 8px;
+  }
+  .ward-frame {
+    width: min(90%, 147px);
+  }
+  .ward-room .ward-head {
+    padding-bottom: 10px;
+  }
+  .ward-selection {
+    grid-template-columns: 1fr;
+    text-align: center;
+    gap: 6px;
+  }
+  .ward-room .ward-hero {
+    box-shadow: inset 0 -15px 20px -9px #401a0988;
+  }
+  .ward-missions .ward-action {
+    grid-column: 1;
+  }
+  .ward-hint,
+  .ward-dyes {
+    min-width: 0;
+    gap: 4px;
+  }
+  .ward-roster .ward-face {
+    font-size: clamp(38px, 12cqw, 62px);
+  }
+  .ward-steps .ward-face {
+    font-size: clamp(40px, 14cqw, 62px);
+  }
+  .ward-steps::before {
+    top: clamp(20px, 7cqw, 31px);
+  }
+  .ward-option .ward-token b {
+    width: 17px;
+    height: 17px;
+  }
+  .ward-locked b svg {
+    width: 13px;
+    height: 13px;
+  }
+}
+@container (max-width: 425px) {
+  .ward-roster {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .ward-roster .ward-face {
+    font-size: clamp(42px, 14cqw, 56px);
+  }
+  .ward-room .ward-steps button {
+    font-size: 12px;
+  }
+  .ward-room .ward-steps button small {
+    font-size: 11px;
+  }
+  .ward-gallery {
+    gap: 10px;
+  }
+  .ward-room .ward-link {
+    gap: 6px;
+  }
+  .ward-room .ward-roster .ward-option:last-child {
+    margin-top: 0;
+  }
+}

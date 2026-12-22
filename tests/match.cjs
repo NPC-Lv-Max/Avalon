@@ -1,0 +1,239 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { Match } = require('../server/match.cjs');
+const R = require('../docs/round/rules.js');
+
+const seats = (n) => Array.from({ length: n }, (_, i) => i);
+const publicView = (m) => m.view(null);
+const rolesOf = (m, n) => seats(n).map((i) => m.view(i).private.role);
+const send = (m, i, type, fields = {}) => m.act(i, { type, step: publicView(m).step, ...fields });
+function reject(m, i, command) {
+  const before = publicView(m);
+  assert.throws(() => m.act(i, command), /[ก-๙]/);
+  assert.deepEqual(publicView(m), before);
+}
+function perspective(m, roles) {
+  const pub = publicView(m);
+  const visible = [
+    'leader',
+    'team',
+    'requiredSize',
+    'plan',
+    'rejections',
+    'missions',
+    'history',
+    'phase',
+    'step',
+    'outcome',
+  ];
+  if (pub.phase === 'finish') {
+    visible.push('roles', 'mark');
+    assert.deepEqual(pub.roles, roles);
+  }
+  assert.deepEqual(Object.keys(pub).sort(), visible.sort());
+  for (const i of seats(roles.length)) {
+    const { private: own, ...rest } = m.view(i);
+    assert.deepEqual(rest, pub);
+    const expected = { role: roles[i], ...R.known(roles, i), submitted: false };
+    if (pub.phase === 'mark' && roles[i] === 'assassin') expected.targets = R.targets({ players: roles });
+    assert.deepEqual(own, expected);
+  }
+}
+// A partial submission must be invisible even when the observer disconnects
+// and requests a new snapshot. Only the submitter can see their submitted bit.
+function partial(m, i, type, fields, n) {
+  const all = [null, ...seats(n)];
+  const before = all.map((seat) => m.view(seat));
+  send(m, i, type, fields);
+  before[i + 1].private.submitted = true;
+  assert.deepEqual(
+    all.map((seat) => m.view(seat)),
+    before,
+  );
+  reject(m, i, { type, step: publicView(m).step, ...fields });
+}
+
+for (const n of [4, 11, '5', 5.2]) assert.throws(() => new Match(n), /[ก-๙]/);
+for (const extras of [
+  null,
+  'per',
+  {},
+  Array(1),
+  ['mage'],
+  ['shadow'],
+  ['mordred', 'morgana'],
+  ['percival', 'percival'],
+])
+  assert.throws(() => new Match(5, extras), /[ก-๙]/);
+
+function deal(n, extras = []) {
+  const m = new Match(n, extras);
+  const roles = rolesOf(m, n);
+  assert.deepEqual([...roles].sort(), R.deck(n, extras).sort());
+  assert.equal(JSON.stringify(m), '{}');
+  assert.equal(publicView(m).phase, 'deal');
+  assert.equal(publicView(m).step, 1);
+  assert.equal(publicView(m).leader, 0);
+  perspective(m, roles);
+  for (const i of [false, '0', -1, 1.5, n]) assert.throws(() => m.view(i), /[ก-๙]/);
+  for (const i of [null, undefined, '0', -1, 1.5, n]) reject(m, i, { type: 'ack', step: 1 });
+  for (const cmd of [
+    null,
+    {},
+    [],
+    { type: 'ack', step: '1' },
+    { type: 'ack' },
+    { type: 'vote', step: 1, yes: true },
+  ])
+    reject(m, 0, cmd);
+  for (const i of seats(n - 1)) partial(m, i, 'ack', {}, n);
+  send(m, n - 1, 'ack');
+  reject(m, 0, { type: 'ack', step: 1 });
+  perspective(m, roles);
+  return { m, roles };
+}
+
+function nominate(m, team) {
+  const { phase, leader, step } = publicView(m);
+  assert.equal(phase, 'nominate');
+  send(m, leader, 'propose', { team });
+  assert.equal(publicView(m).phase, 'vote');
+  assert.equal(publicView(m).step, step + 1);
+  assert.deepEqual(publicView(m).team, team);
+}
+
+function ballot(m, votes) {
+  const { history, team, leader, step } = publicView(m);
+  reject(m, 0, { type: 'vote', step, yes: 'true' });
+  // A delayed ballot from the first team must never bind to a later team.
+  if (history.length) reject(m, 0, { type: 'vote', step: 3, yes: false });
+  reject(m, null, { type: 'vote', step, yes: true });
+  for (const i of seats(votes.length - 1)) partial(m, i, 'vote', { yes: votes[i] }, votes.length);
+  send(m, votes.length - 1, 'vote', { yes: votes.at(-1) });
+  const after = publicView(m);
+  assert.equal(after.step, step + 1);
+  assert.equal(after.history.length, history.length + 1);
+  assert.deepEqual(after.history.at(-1).votes, votes);
+  assert.equal(after.history.at(-1).open, true);
+  assert.deepEqual(after.history.at(-1).team, team);
+  assert.equal(after.history.at(-1).leader, leader);
+  assert.deepEqual(Object.keys(after.history.at(-1)).sort(), [
+    'attempt',
+    'leader',
+    'mission',
+    'open',
+    'pass',
+    'team',
+    'votes',
+  ]);
+  reject(m, 0, { type: 'vote', step, yes: false });
+}
+
+function quest(m, roles, sabotage = false) {
+  const n = roles.length;
+  const { requiredSize, leader, step } = publicView(m);
+  const assassin = roles.indexOf('assassin');
+  const knight = roles.indexOf('knight');
+  const team = Array.from(new Set([knight, assassin, ...seats(n)])).slice(0, requiredSize);
+  nominate(m, team);
+  const outside = seats(n).find((i) => !team.includes(i));
+  ballot(
+    m,
+    seats(n).map((i) => i !== outside),
+  );
+  assert.equal(publicView(m).phase, 'ritual');
+  assert.equal(publicView(m).rejections, 0);
+  perspective(m, roles);
+  const card = { type: 'card', step: step + 2, card: 'bless' };
+  reject(m, outside, card);
+  reject(m, assassin, { ...card, card: 'unknown' });
+  reject(m, knight, { ...card, card: 'curse' });
+  reject(m, assassin, { type: 'guess', step: step + 2, target: roles.indexOf('mage') });
+  // Reverse order so that a traitor can be the first to submit.
+  for (const i of team.slice(1).reverse())
+    partial(m, i, 'card', { card: sabotage && i === assassin ? 'curse' : 'bless' }, n);
+  send(m, knight, 'card', { card: 'bless' });
+  const after = publicView(m);
+  assert.equal(after.step, step + 3);
+  assert.deepEqual(after.missions.at(-1), { leader, team, success: !sabotage, curses: +sabotage });
+  perspective(m, roles);
+  if (after.phase === 'nominate') assert.equal(after.leader, (leader + 1) % n);
+}
+
+for (let n = 5; n <= 10; n++) {
+  const extras = n === 10 ? R.optional : [];
+  const everyone = seats(n);
+  const { m, roles } = deal(n, extras);
+  const team = everyone.slice(1, 1 + publicView(m).requiredSize);
+  const proposal = { type: 'propose', step: 2, team };
+  reject(m, 1, { ...proposal, seat: 0 });
+  for (const invalid of [
+    null,
+    [],
+    1,
+    team.map(() => 0),
+    [...team, n],
+    team.map(String),
+    [n, ...team.slice(1)],
+    Array(team.length),
+  ])
+    reject(m, 0, { ...proposal, team: invalid });
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    nominate(m, team);
+    // No snapshot or caller-owned array may mutate the actual proposal.
+    const saved = team[0];
+    team[0] = n;
+    publicView(m).team[0] = n;
+    publicView(m).plan[0].size = 100;
+    team[0] = saved;
+    assert.deepEqual(publicView(m).team, team);
+    assert.equal(publicView(m).plan[0].size, team.length);
+    ballot(
+      m,
+      everyone.map((i) => i < Math.floor(n / 2)),
+    );
+    assert.equal(publicView(m).rejections, attempt);
+    assert.deepEqual(publicView(m).missions, []);
+    perspective(m, roles);
+  }
+  assert.equal(publicView(m).outcome, 'deadlock');
+  assert.equal(publicView(m).mark, null);
+
+  for (const correct of [true, false]) {
+    const { m, roles } = deal(n, extras);
+    const assassin = roles.indexOf('assassin');
+    const mage = roles.indexOf('mage');
+    const wrong = roles.indexOf('knight');
+    nominate(m, team);
+    ballot(
+      m,
+      everyone.map(() => false),
+    );
+    for (const bad of correct ? [false, false, false] : [false, false, true, true, false]) {
+      assert.equal(publicView(m).phase, 'nominate');
+      quest(m, roles, bad);
+    }
+    const step = publicView(m).step;
+    const guess = { type: 'guess', step, target: correct ? mage : wrong };
+    assert.equal(publicView(m).phase, 'mark');
+    assert.equal(publicView(m).outcome, null);
+    reject(m, wrong, { ...guess, seat: assassin });
+    for (const target of [assassin, -1, n, ...m.view(assassin).private.allies])
+      reject(m, assassin, { ...guess, target });
+    m.act(assassin, guess);
+    perspective(m, roles);
+    assert.equal(publicView(m).outcome, correct ? 'assassination' : 'escaped');
+    assert.equal(publicView(m).mark, guess.target);
+    reject(m, assassin, guess);
+    reject(m, assassin, { ...guess, step: step + 1 });
+  }
+
+  const loss = deal(n, extras);
+  for (let i = 0; i < 3; i++) quest(loss.m, loss.roles, true);
+  assert.equal(publicView(loss.m).outcome, 'sabotage');
+  assert.equal(publicView(loss.m).mark, null);
+}
+console.log(
+  'Online matches OK: 5–10 players, private clues, monitor and rejoin, permissions, hidden submissions, four endings',
+);
