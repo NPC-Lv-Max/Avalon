@@ -1,0 +1,104 @@
+.invite-sheet {
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+#inviteQr {
+  width: min(65vw, 33svh, 246px);
+  aspect-ratio: 1;
+  border-radius: 5px;
+  overflow: hidden;
+  background: white;
+  outline: 1px solid var(--gold);
+  outline-offset: 4px;
+  margin: 8px auto 0;
+  box-shadow: 0 4px 18px #0005;
+}
+#inviteQr svg {
+  width: 100%;
+  height: 100%;
+  shape-rendering: crispEdges;
+}
+.invite-actions {
+  width: min(100%, 324px);
+  min-width: 0;
+}
+.invite-code {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--soft);
+}
+.invite-code b {
+  font:
+    500 clamp(24px, 6vw, 31px) Georgia,
+    serif;
+  color: #ffdf95;
+  letter-spacing: 0.1em;
+}
+.invite-actions p {
+  margin-top: 4px;
+  color: var(--ivory);
+}
+#copyLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  width: 100%;
+  gap: 5px;
+  margin: 4px 0;
+  color: var(--gold);
+}
+#copyLink svg {
+  width: 20px;
+  height: 20px;
+}
+.invite-actions small {
+  display: block;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  line-height: 1.5;
+  font-size: 14px;
+}
+dialog[data-kind='invite'] #notice {
+  text-align: center;
+  color: var(--ivory);
+}
+@media (max-height: 650px) {
+  .invite-sheet {
+    gap: 9px;
+  }
+  #shareLink {
+    min-height: 44px;
+    margin-top: 8px;
+    padding-block: 6px;
+  }
+  #copyLink {
+    margin: 0;
+  }
+  .invite-actions small {
+    padding-top: 6px;
+    font-size: 13px;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 550px) {
+  dialog[data-kind='invite'] {
+    width: min(94vw, 630px);
+    padding: 12px 20px 16px;
+  }
+  dialog[data-kind='invite'] .dialog-head {
+    padding-bottom: 6px;
+  }
+  .invite-sheet {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 20px;
+  }
+  #inviteQr {
+    margin: 0 6px;
+    width: min(34vw, 54svh, 232px);
+  }
+}

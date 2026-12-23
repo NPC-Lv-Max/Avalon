@@ -16,13 +16,12 @@ const roles = {
   oberon: 'โอเบอรอน',
 };
 const extraRules = {
-  percival: 'มองหาเมอร์ลินเพื่อปกป้อง',
-  morgana: 'ทำให้เพอร์ซิวัลเห็นคุณเป็นผู้ที่อาจเป็นเมอร์ลิน',
-  mordred: 'ซ่อนตัวจากเมอร์ลิน',
-  oberon: 'ไม่รู้จักพวกพ้องและพวกพ้องก็ไม่รู้จัก',
+  percival: 'รู้ว่าใครคือเมอร์ลินเพื่อคอยปกป้อง หากมีมอร์กานาจะเห็นสองคนและต้องแยกให้ออก',
+  morgana: 'ปลอมตัวเป็นเมอร์ลิน ทำให้เพอร์ซิวัลเห็นคุณกับเมอร์ลินเป็นสองคนที่แยกไม่ออก',
+  mordred: 'เมอร์ลินมองไม่เห็นว่าคุณเป็นโจร แต่โจรคนอื่นยังรู้จักคุณ ยกเว้นโอเบอรอน',
+  oberon: 'คุณกับโจรคนอื่นไม่รู้จักกัน แต่เมอร์ลินยังเห็นว่าคุณเป็นโจร',
 };
-let preference = 'random',
-  extras = [];
+let extras = [];
 const fiveClips = [
   '0 0,18% 0,19% 43%,23% 78%,0 78%',
   '18% 0,36.5% 0,36.5% 49%,19.5% 49%',
@@ -121,22 +120,6 @@ const quotes = (details = false) =>
     )
     .join('');
 const purse = $('#purse');
-const etching = Array.from(
-  { length: 60 },
-  (_, i) =>
-    '<path transform="rotate(' +
-    i * 6 +
-    ' 100 100)" d="M100 28V' +
-    (i % 5 === 0 ? 5 : i % 2 ? 20 : 12) +
-    '"/>',
-).join('');
-$('#frontispiece').innerHTML =
-  '<svg viewBox="0 0 200 200" fill="none" stroke="currentColor">' +
-  '<circle cx="100" cy="100" r="65"/><circle cx="100" cy="100" r="68" stroke-dasharray="1 5"/>' +
-  etching +
-  '</svg><span>' +
-  Relics.cup +
-  '</span>';
 const card = (kind = 'back', cls = '') => '<span class="card ' + cls + '">' + Cards.art(kind) + '</span>';
 const primary = (label, id = 'next') => '<button class="primary" id="' + id + '">' + label + '</button>';
 const point = (el) => {
@@ -202,7 +185,11 @@ function phase(key, step) {
     : '';
   if ($('#recall')) $('#recall').onclick = () => $('#log').click();
   document.body.dataset.phase = key;
-  QuestMap.update(game, who);
+  $('#mapOpen').hidden = key === 'intro';
+  $('#exitPractice').hidden = key === 'intro';
+  $('#home').hidden = key !== 'intro' || location.protocol === 'file:';
+  $('#version').hidden = key !== 'intro';
+  if (key !== 'intro') QuestMap.update(game, who);
   $('#private').hidden = !game.seen;
   $('#log').hidden = !game.seen;
   const atShrine = step > 2 && (key !== 'finish' || stage.classList.contains('away'));
@@ -458,99 +445,108 @@ function drag(el, kind, onRelease) {
     el.onpointerup = el.onpointercancel = el.onlostpointercapture = finish;
   };
 }
-function intro(n = game?.players.length || 5) {
+function intro(n = names?.length || 5) {
   const slots = R.counts(n);
-  // Keep preferences when possible, never remove the two mandatory roles.
+  const previous = extras.length;
   extras = extras.filter((r, i) => !R.enemy(r) || extras.slice(0, i + 1).filter(R.enemy).length < slots.bad);
-  if (!R.deck(n, extras).includes(preference)) preference = 'random';
-  game = R.create(n, preference, extras);
   arrange(n);
-  game.clues = CouncilAI.testimony(game);
+  // A preview only. Shuffle once when the player starts, never while editing the table.
+  game = {players:Array(n).fill(null), plan:R.planFor(n), team:[], missions:[], history:[], rejections:0, leader:0, mark:null};
   phase('intro', 0);
   $('#seal')?.remove();
   stage.className = '';
   $('#seats').hidden = true;
   $('#sword').hidden = true;
   $('#sword').innerHTML = Relics.sword;
+  center.replaceChildren();
   drawSeats();
-  center.innerHTML =
-    '<button class="pile" aria-label="แจกไพ่">' +
-    Array.from({ length: n }, (_, i) => {
-      const spread = i === n - 1 ? 0 : ((i % 2 === 0 ? -1 : 1) * Math.ceil((n - 1 - i) / 2) * 44) / n;
-      return '<span class="card" style="--angle:' + spread + 'deg">' + Cards.art('back') + '</span>';
-    }).join('') +
-    '</button>';
-  const picker =
-    '<div id="countPicker" role="group" aria-label="เลือกจำนวนผู้เล่น">' +
-    [5, 6, 7, 8, 9, 10]
-      .map(
-        (count) =>
-          '<button data-count-choice="' +
-          count +
-          '" aria-label="' +
-          count +
-          ' คน" aria-pressed="' +
-          (count === n) +
-          '">' +
-          count +
-          '</button>',
-      )
-      .join('') +
-    '</div>';
-  update(
-    'ภารกิจจอกศักดิ์สิทธิ์',
-    'เลือกจำนวนผู้เล่น · คุณและบอต ' + (n - 1) + ' คน',
-    picker +
-      '<small class="split">อัศวิน ' +
-      slots.good +
-      ' คน &nbsp; · &nbsp; โจร ' +
-      slots.bad +
-      ' คน</small>' +
-      primary('แจกไพ่บทบาท') +
-      '<div class="intro-links"><button id="guide">' +
-      icon('book') +
-      'วิธีเล่น</button>' +
-      '<button id="config">' +
-      icon('cards') +
-      'จัดบทบาท</button></div>',
-    '',
-    'สภาอัศวิน · ชิงชัย 3 ใน 5 ด่าน',
-  );
+  const picker = [5,6,7,8,9,10].map(count =>
+    `<button data-count-choice="${count}" aria-label="${count} คน" aria-pressed="${count===n}">${count}</button>`
+  ).join('');
+  const options=R.optional.map(role => `<label class="option">
+    ${card(role)}
+    <span>${roles[role]} <b class="${R.enemy(role)?'foe':'friend'}">${R.enemy(role)?'โจร':'อัศวิน'}</b>
+      <small>${extraRules[role]}</small></span>
+    <input type="checkbox" value="${role}" ${extras.includes(role)?'checked':''}>
+    </label>`).join('');
+  const showExtras = $('#extras')?.open ?? matchMedia('(min-width: 1000px) and (min-height: 730px)').matches;
+  dock.innerHTML = `<div class="setup">
+    <h1>เตรียมโต๊ะฝึก</h1>
+    <p>จำนวนผู้เล่น · คุณและบอต ${n-1} คน</p>
+    <div id="countPicker" role="group" aria-label="เลือกจำนวนผู้เล่น">${picker}</div>
+    <div class="sides"><span class="friend">อัศวิน ${slots.good} คน</span><span class="foe">โจร ${slots.bad} คน</span></div>
+    <details id="extras" ${showExtras?'open':''}>
+      <summary>เพิ่มตัวละครพิเศษ <small id="selected"></small></summary>
+      <p>ทุกเกมมีเมอร์ลินและมือสังหารอยู่แล้ว ตัวละครที่เลือกจะมาแทนสมาชิกทั่วไปของฝ่ายนั้น</p>
+      ${options}
+      <small id="capacity"></small>
+    </details>
+    ${primary('เริ่มเกม')}
+    <button id="guide">${icon('book')}วิธีเล่น</button>
+  </div>`;
   $('#guide').onclick = guide;
-  $('#config').onclick = () => $('#settings').click();
+  const boxes=Array.from(dock.querySelectorAll('.option input'));
+  function refresh() {
+    extras=boxes.filter(b=>b.checked).map(b=>b.value);
+    const left=slots.bad-1-extras.filter(R.enemy).length;
+    for (const b of boxes) b.disabled=!b.checked && R.enemy(b.value) && !left;
+    $('#capacity').textContent=left?'เลือกฝ่ายโจรได้อีก '+left+' คน':'ฝ่ายโจรครบแล้ว เอาเครื่องหมายออกเพื่อเลือกใหม่';
+    $('#selected').textContent=extras.length?'เลือกแล้ว '+extras.length+' คน':'ไม่บังคับ';
+  }
+  boxes.forEach(b=>b.onchange=refresh);
+  refresh();
+  if (extras.length < previous) toast('ลดตัวละครฝ่ายโจรให้พอดีกับจำนวนที่นั่ง');
   dock.querySelectorAll('[data-count-choice]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        const next = +b.dataset.countChoice;
-        const before = extras.length;
-        intro(next);
-        if (extras.length < before) toast('ปรับจำนวนบทบาทเสริมตามที่นั่งฝ่ายโจร');
-        dock.querySelector('[data-count-choice="' + next + '"]').focus({ preventScroll: true });
-      }),
+    (b) => (b.onclick = () => {
+      if (game.phase !== 'intro' || busy) return;
+      const next=+b.dataset.countChoice;
+      intro(next);
+      dock.querySelector('[data-count-choice="' + next + '"]').focus({ preventScroll:true });
+    }),
   );
   button('#next', deal);
-  button('.pile', deal);
 }
-async function deal() {
+
+function deal() {
+  const n=names.length;
+  const shuffled=R.create(n,'random',extras);
+  const deck=shuffled.players;
+  game={...shuffled, players:Array(n).fill(null)};
   phase('deal', 0);
-  const from = point($('.pile .card:last-child'));
-  update('แจกไพ่ลับ', 'ทุกคนได้รับไพ่คนละหนึ่งใบ');
-  $('#seats').hidden = false;
-  await Promise.all(
-    seats
-      .map((_, i) => (i + 1) % seats.length)
-      .map(async (i, j) => {
-        await wait(Math.min(145, 800 / names.length) * j);
-        SFX.play('deal', 0.72, (i / (names.length - 1)) * 1.6 - 0.8);
-        $('.pile .card:last-child')?.remove();
-        const target = seatPoint(i);
-        await floatObject(card(), from, { ...target, size: target.size * 0.85 }, 440, i % 2 ? 24 : -24);
-        socket(i).innerHTML = card();
-        socket(i).firstChild.style.width = '85%';
-      }),
-  );
-  await wait(350);
-  center.replaceChildren();
+  $('#seats').hidden=false;
+  const backs=deck.map((_,index)=>`<button class="card" data-pick="${index}" aria-label="หยิบไพ่ใบที่ ${index+1}" style="--order:${index}">${Cards.art('back')}</button>`).join('');
+  update('หยิบไพ่หนึ่งใบ','แตะไพ่ที่ต้องการ รอทุกคนหยิบครบแล้วจึงเปิดดู',
+    `<div id="drawPile" role="group" aria-label="ไพ่คว่ำ ${n} ใบ">${backs}</div>`,'','ไพ่บทบาทลับ');
+  window.scrollTo(0,0);
+  SFX.play('deal');
+  const choices=Array.from(dock.querySelectorAll('[data-pick]'));
+  choices.forEach((btn,i)=>btn.onclick=()=>lock(()=>takeCard(deck,choices,i)));
+  choices[0].focus({preventScroll:true});
+}
+
+async function takeCard(deck, choices, index) {
+  if(game.phase!=='deal' || choices[index].disabled) return;
+  choices.forEach(btn=>btn.disabled=true);
+  choices[index].classList.add('picked');
+  dock.querySelector('h1').textContent='หยิบไพ่แล้ว';
+  dock.querySelector('.copy p').textContent='รอเพื่อนร่วมโต๊ะหยิบไพ่ให้ครบ';
+  await wait(220);
+  const order=[index,...choices.map((_,i)=>i).filter(i=>i!==index)];
+  await Promise.all(order.map(async (cardIndex, seat) => {
+    await wait(Math.min(160,900 / names.length)*seat);
+    const source=choices[cardIndex];
+    const from=point(source);
+    source.style.visibility='hidden';
+    SFX.play('deal',0.72, (seat/(names.length-1))*1.6-0.8);
+    const target=seatPoint(seat);
+    await floatObject(card(),from,{...target,size:target.size*.85},440,seat%2?24:-24);
+    socket(seat).innerHTML=card();
+    socket(seat).firstChild.style.width='85%';
+  }));
+  // The selected position in the shuffled deck belongs to seat zero.
+  game.players=order.map(i=>deck[i]);
+  game.clues=CouncilAI.testimony(game);
+  await wait(250);
   drawSeats();
   phase('flip', 0);
   update(
@@ -1099,7 +1095,7 @@ function finish() {
         })
         .join(''),
     );
-  button('#next', () => intro());
+  button('#next', () => { intro(); window.scrollTo(0,0); });
 }
 // Mobile browsers can suppress the synthetic click immediately following a
 // flick. Only translate short, stationary single-finger taps on regular buttons.
@@ -1254,7 +1250,7 @@ function guide() {
     [
       'cards',
       'เปิดไพ่ลับ',
-      'คุณคือเอลดัน เกมจะบอกข้อมูลลับที่คุณรู้ ดูซ้ำได้ที่รูปไพ่ แตะแผนที่ด้านบนเพื่อดูจำนวนคนและผลรายด่าน',
+      'คุณคือเอลดัน หยิบไพ่คว่ำหนึ่งใบ เมื่อทุกคนหยิบครบให้แตะไพ่เพื่อดูบทบาทของคุณ ดูซ้ำได้ที่รูปไพ่ แตะแผนที่ด้านบนเพื่อดูผลรายด่าน',
     ],
     [
       'group',
@@ -1300,69 +1296,13 @@ function guide() {
   );
   $('#understood').onclick = () => dialog.close();
 }
-$('#settings').onclick = () => {
+$('#exitPractice').onclick = () => {
   if (activeDrag || busy) return toast('รอให้จบจังหวะนี้ก่อน');
-  const n = names.length,
-    { good, bad } = R.counts(n);
-  pop(
-    'จัดบทบาท · ' + n + ' คน',
-    '<button id="how" class="minor">' +
-      icon('book') +
-      ' วิธีเล่น</button>' +
-      '<p>อัศวิน ' +
-      good +
-      ' คน มีเมอร์ลินเสมอ<br>โจร ' +
-      bad +
-      ' คน มีมือสังหารเสมอ</p>' +
-      '<h3>บทบาทเสริม</h3>' +
-      R.optional
-        .map(
-          (role) =>
-            '<label class="option"><input type="checkbox" value="' +
-            role +
-            '" ' +
-            (extras.includes(role) ? 'checked' : '') +
-            '>' +
-            card(role) +
-            '<span>' +
-            roles[role] +
-            ' · ' +
-            (R.enemy(role) ? 'โจร' : 'อัศวิน') +
-            '<small>' +
-            extraRules[role] +
-            '</small></span></label>',
-        )
-        .join('') +
-      '<small id="capacity"></small><hr><label for="choose">บทบาทของคุณในเกมถัดไป</label>' +
-      '<select id="choose"></select>' +
-      primary(game.phase === 'intro' ? 'เตรียมสำรับใหม่' : 'ล้างเกมนี้แล้วเริ่มใหม่', 'restart'),
-  );
-  const boxes = Array.from(dialog.querySelectorAll('input'));
-  const chosen = () => boxes.filter((b) => b.checked).map((b) => b.value);
-  const select = $('#choose');
-  function refresh(old) {
-    const selected = chosen(),
-      left = bad - 1 - selected.filter(R.enemy).length;
-    for (const b of boxes) b.disabled = !b.checked && R.enemy(b.value) && left === 0;
-    $('#capacity').textContent = 'เลือกบทโจรเสริมได้อีก ' + left + ' คน';
-    const deck = R.deck(n, selected);
-    select.innerHTML =
-      '<option value="random">สุ่มบทบาท</option>' +
-      Object.keys(roles)
-        .filter((k) => deck.includes(k))
-        .map((k) => '<option value="' + k + '">' + roles[k] + '</option>')
-        .join('');
-    select.value = deck.includes(old) ? old : 'random';
-  }
-  refresh(preference);
-  boxes.forEach((b) => (b.onchange = () => refresh(select.value)));
-  $('#how').onclick = guide;
+  pop('ออกจากการฝึก', '<p>เกมนี้จะจบลงและกลับไปหน้าเตรียมโต๊ะฝึก</p>' + primary('ออกจากการฝึก', 'restart'));
   $('#restart').onclick = () => {
-    preference = select.value;
-    extras = chosen();
     dialog.close();
-    intro(n);
-    toast('สำรับพร้อมแล้ว แตะแจกไพ่เพื่อเริ่ม');
+    intro();
+    window.scrollTo(0, 0);
   };
 };
 intro();

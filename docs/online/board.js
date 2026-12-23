@@ -161,11 +161,8 @@ window.Board = (() => {
     updateTeam(scene, selected);
     if (phase === 'deal') {
       const deck = element(frame, 'bt-deck');
-      for (const angle of [-18, -9, 0, 9, 18]) {
-        const card = element(deck, 'bt-card');
-        card.style.rotate = angle + 'deg';
-        card.innerHTML = Cards.art('back');
-      }
+      const card = element(deck, 'bt-card');
+      card.innerHTML = Cards.art('back');
     }
   }
 

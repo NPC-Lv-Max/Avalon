@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 
 from playwright.sync_api import sync_playwright
+from round_helpers import stack_card
 
 source = Path(sys.argv[1] if len(sys.argv) > 1 else 'Avalon-Round.html')
 url = 'http://localhost/round.html'
@@ -16,7 +17,7 @@ def run(browser, count, role, sizes, *, mobile=False, animate=False, curses=(), 
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.set_default_timeout(8000)
     page.route('**/*', lambda r: r.fulfill(path=source) if r.request.url == url else r.abort())
-    page.goto(url, timeout=30000)
+    page.goto(url, timeout=60000)
     assert page.evaluate("""async () => {
         await document.fonts.load('500 16px Text', 'ก');
         await document.fonts.load('700 26px Ink', 'ก');
@@ -58,12 +59,16 @@ def run(browser, count, role, sizes, *, mobile=False, animate=False, curses=(), 
     assert page.locator('.instruction').count() > 0
     tap('#understood')
     tap(f'[data-count-choice="{count}"]')
-    tap('#settings')
-    page.select_option('#choose', role)
-    tap('#restart')
+    assert not page.locator('#choose, #settings').count()
+    stack_card(page, role, count - 1)
     tap('#sound')
     tap('#sound')
-    tap('.pile')
+    tap('#next')
+    state('deal')
+    assert not page.locator('#countPicker, #extras, #mycard, #private:visible').count()
+    assert page.locator('[data-pick]').count() == count
+    assert page.evaluate('game.players.every(role => role === null)')
+    tap(f'[data-pick="{count-1}"]')
     state('flip')
     x, y = pos('#mycard')
     drag('#mycard', (x + 80, y))
@@ -232,9 +237,9 @@ def private_views(browser):
     """Exercise the actual optional deck controls and each private message."""
     page = browser.new_page(viewport=dict(width=390, height=844), reduced_motion='reduce')
     page.route('**/*', lambda r: r.fulfill(path=source) if r.request.url == url else r.abort())
-    page.goto(url)
+    page.goto(url, timeout=60000)
     page.click('[data-count-choice="10"]')
-    page.click('#config')
+    page.locator('#extras summary').click()
     for option in page.locator('.option input').all():
         option.check()
     names = page.evaluate('Seating.layout(10).names')
@@ -247,9 +252,9 @@ def private_views(browser):
         'oberon': set(),
         'knight': set(),
     }.items():
-        page.select_option('#choose', role)
-        page.click('#restart')
+        stack_card(page, role, 3)
         page.click('#next')
+        page.click('[data-pick="3"]')
         page.click('#mycard')
         page.wait_for_function("game.phase === 'role' && !busy")
         players = page.evaluate('game.players')
@@ -259,10 +264,10 @@ def private_views(browser):
         for name, bot in zip(names[1:], players[1:]):
             assert (name in text) == (bot in visible), (role, bot, name, text)
         page.click('#close')
-        page.click('#settings')
-    page.click('#restart')
+        page.click('#exitPractice')
+        page.click('#restart')
     page.click('[data-count-choice="5"]')
-    page.click('#config')
+    page.locator('#extras summary').click()
     assert page.locator('.option input:disabled').count() == 2
     assert page.locator('.option input:checked').count() == 2
     page.close()

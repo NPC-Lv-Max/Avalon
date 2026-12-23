@@ -16,6 +16,7 @@ with sync_playwright() as pw:
     page.click('#start')
     page.click('#create')
     page.fill('#name', names[0])
+    page.click('#entry [data-capacity="10"]')
     page.click('#enter')
     code = page.locator('#roomCode').inner_text()
     peers = []
@@ -44,6 +45,9 @@ with sync_playwright() as pw:
         action(i, 'ready', ready=True)
     assert len(page.locator('.extras input:checked').all()) == 4
     page.click('#begin')
+    page.click('[data-pick="9"]')
+    for i in range(1, 10):
+        action(i, 'pick', card=i-1)
     page.click('#showRole')
     page.click('#ack')
     for i in range(1, 10):

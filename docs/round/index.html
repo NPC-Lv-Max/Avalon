@@ -27,6 +27,7 @@
 </svg>
 <main>
 <header>
+  <a id="home" href="/#hall" hidden>← ท้องพระโรง</a>
   <div class="brand">
     <svg viewBox="0 0 52 58" aria-hidden="true">
       <path fill="currentColor" d="M26 0 31 11 26 31 21 11zM7 18q19 6 38 0l-5 6-11 2-3 26-3-26-11-2z"/>
@@ -40,7 +41,7 @@
     <button id="log" aria-label="บันทึกสภา" title="บันทึกสภา"><svg viewBox="0 0 24 24"><use href="#book"/></svg></button>
     <button id="speed" aria-label="สลับความเร็วแอนิเมชัน" title="ความเร็วแอนิเมชัน" aria-pressed="false">1×</button>
     <button id="sound" title="ปิดเสียง" aria-label="ปิดเสียง" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="on" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg></button>
-    <button id="settings" aria-label="วิธีเล่นและตั้งค่า" title="วิธีเล่นและตั้งค่า"><svg viewBox="0 0 24 24"><path d="m10 2-.6 2.5-2 1.2L5 5 2.8 8.7l1.8 1.8v3L2.8 15.3 5 19l2.4-.7 2 1.2L10 22h4l.6-2.5 2-1.2 2.4.7 2.2-3.7-1.8-1.8v-3l1.8-1.8L19 5l-2.4.7-2-1.2L14 2Z"/><circle cx="12" cy="12" r="3.4"/></svg></button>
+    <button id="exitPractice" hidden aria-label="ออกจากการฝึก" title="ออกจากการฝึก"><svg viewBox="0 0 24 24"><path d="M11 4H4V20H11M9 12H21M16 7L21 12L16 17"/></svg></button>
   </nav>
 </header>
 <section class="spread" aria-label="โต๊ะเล่น">
@@ -61,11 +62,11 @@
     <div id="purse"></div>
   </div>
   <section class="script" aria-label="ตาของคุณ">
-    <div id="frontispiece" aria-hidden="true"></div>
     <div id="dock" aria-live="polite" aria-atomic="true"></div>
     <div id="voices"></div>
   </section>
 </section>
+<small id="version">v0.3.0</small>
 <div id="message" role="status"></div>
 </main>
 <dialog aria-labelledby="heading">

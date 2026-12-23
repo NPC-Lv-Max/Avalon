@@ -109,33 +109,6 @@
   --crop: 272%;
 }
 
-.ward-dye-1,
-.ward-dyes [data-tint='1'] {
-  --dye: #2455b8;
-}
-.ward-dye-2,
-.ward-dyes [data-tint='2'] {
-  --dye: #b72149;
-}
-.ward-art:is(.ward-dye-1, .ward-dye-2) {
-  background-image:
-    radial-gradient(ellipse 51% 43% at 50% 52%, var(--dye) 0 53%, transparent), var(--painting);
-  background-blend-mode: color, normal;
-  background-size:
-    100% 100%,
-    auto 109%;
-  background-position:
-    center,
-    var(--page) 0;
-}
-.ward-face:is(.ward-dye-1, .ward-dye-2) {
-  background-image: linear-gradient(var(--dye), var(--dye)), var(--painting);
-  background-size:
-    100% 100%,
-    var(--crop) auto;
-  background-position: center, var(--mask);
-  border-color: color-mix(in srgb, var(--dye) 50%, white);
-}
 .ward-mystery {
   display: inline-grid;
   place-items: center;
@@ -290,8 +263,7 @@
 .ward-selection .ward-action:hover:enabled {
   filter: brightness(1.08);
 }
-.ward-hint,
-.ward-dyes {
+.ward-hint {
   display: flex;
   gap: 6px;
   justify-content: center;
@@ -301,28 +273,7 @@
   color: var(--soft-ward);
   font-size: clamp(13px, 1.85cqw, 16px);
 }
-.ward-dyes button {
-  width: 46px;
-}
-.ward-dyes button span {
-  display: inline-grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  color: white;
-  border: 1px solid #ffe1a4b0;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at 30% 15%, #ffffffad, transparent 50%, #05041b52), var(--dye, #cc973c);
-}
-.ward-dyes button[aria-pressed='true'] span {
-  box-shadow:
-    0 0 0 3px #071524,
-    0 0 0 5px var(--gold);
-}
-.ward-dress .ward-action {
-  grid-column: 1 / -1;
-}
-.ward-missions .ward-action {
+.ward-selection .ward-action {
   grid-column: 2;
 }
 .ward-gallery {
@@ -479,11 +430,10 @@
   .ward-room .ward-hero {
     box-shadow: inset 0 -15px 20px -9px #401a0988;
   }
-  .ward-missions .ward-action {
+  .ward-selection .ward-action {
     grid-column: 1;
   }
-  .ward-hint,
-  .ward-dyes {
+  .ward-hint {
     min-width: 0;
     gap: 4px;
   }

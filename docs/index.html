@@ -10,6 +10,8 @@
 <link rel="stylesheet" href="/online/avalon.css">
 <link rel="stylesheet" href="/online/wardrobe.css">
 <link rel="stylesheet" href="/online/board.css">
+<link rel="stylesheet" href="/online/room.css">
+<link rel="stylesheet" href="/online/invite.css">
 </head>
 <body data-page="title">
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -45,6 +47,7 @@
   <path id="speak" d="M3 4H21V17H10L4 21V17H3ZM7 9H17M7 13H13"/>
   <path id="cardsIcon" d="M8 3H21V21H8ZM6 5L2 6L5 19M14.5 8L17 12L14.5 16L12 12Z"/>
   <path id="group" d="M8 21V19A4 4 0 0 1 16 19V21M2 19V17Q2 13 6 13M22 19V17Q22 13 18 13M12 4A3.5 3.5 0 1 0 12.1 4ZM6 6A3 3 0 0 0 6 11M18 6A3 3 0 0 1 18 11"/>
+  <path id="shareIcon" d="M12 15V2M7 7L12 2L17 7M6 10H4V21H20V10H18"/>
   <path id="copyIcon" d="M8 8H20V21H8ZM4 16V3H16"/>
   <path id="door" d="M11 4H4V20H11M9 12H21M16 7L21 12L16 17"/>
 </defs>
@@ -58,12 +61,12 @@
       <h1 lang="en">AVALON</h1>
       <div class="subtitle">สภาแห่งจอกศักดิ์สิทธิ์</div>
     </div>
-    <div class="play-cta"><button id="start" class="gold"><span>เริ่มเกม</span></button><small>เกมบลัฟสำหรับ 5–10 คน</small></div>
+    <div class="play-cta"><button id="start" class="gold"><span>เข้าสู่สภา</span></button><small>เกมบลัฟสำหรับ 5–10 คน</small></div>
   </section>
   <section id="lobby" class="page" hidden>
     <div class="menu">
       <svg class="crest" aria-hidden="true"><use href="#crest"/></svg>
-      <h1>ล็อบบี้</h1>
+      <h1>ท้องพระโรง</h1>
       <div id="profile"></div>
       <button id="create" class="gold"><span>สร้างห้อง</span></button>
       <button id="join" class="outline"></button>
@@ -75,9 +78,12 @@
   <section id="collection" class="page" hidden></section>
   <section id="room" class="page" hidden>
     <div id="roomInfo"></div>
+    <div id="roomSetup"></div>
     <div id="guestList"></div>
+    <div id="roomAction"></div>
   </section>
   <section id="game" class="page" hidden>
+    <section id="drawTable" hidden></section>
     <div class="play-layout">
       <div class="play-left">
         <button id="mapOpen" aria-haspopup="dialog" title="ขยายแผนที่ภารกิจ"></button>
@@ -107,5 +113,7 @@
 <script src="/online/collection.js"></script>
 <script src="/online/wardrobe.js"></script>
 <script src="/online/board.js"></script>
+<script src="/online/qr.js"></script>
+<script src="/online/invite.js"></script>
 <script src="/online/app.js"></script>
 </body></html>

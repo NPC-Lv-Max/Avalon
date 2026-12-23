@@ -307,3 +307,100 @@ summary {
     padding-block: 6px;
   }
 }
+
+/* Preparation is separate from the game. The same painting previews the chosen table. */
+#version {
+  text-align: right;
+  color: var(--soft);
+  font: 14px Georgia, serif;
+  letter-spacing: .1em;
+  margin-bottom: 12px;
+}
+#home {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--gold);
+  text-decoration: none;
+}
+[data-phase='intro'] header:has(#home:not([hidden])) .brand {display:none}
+[data-phase='intro'] .spread {
+  grid-template-columns: minmax(0, 1.65fr) minmax(340px, 1fr);
+  padding-block: 22px;
+}
+.setup h1 {margin-bottom: 6px}
+.setup > p {color: var(--soft); margin: 6px 0 14px}
+.setup #guide {margin: 6px auto 0}
+.setup .sides {
+  display:flex; gap:20px; justify-content:center;
+  margin-top:12px;
+}
+.friend {color:#9fe9d6}
+.foe {color:#ffb3a5}
+#extras {
+  text-align:left;
+  margin: 16px 0 20px; padding:0;
+  border-block: 1px solid var(--rule);
+}
+#extras summary {
+  color: var(--cream);
+  padding: 12px 0;
+}
+#selected {
+  float:right;
+  color: var(--gold);
+}
+#extras p, #capacity {
+  font-size:14px; line-height:1.5;
+}
+#extras p {color:var(--soft);margin-bottom:12px}
+#capacity {display:block;margin:10px auto}
+#extras .card {width:36px;touch-action:pan-y}
+#extras .option {gap:12px;margin:0;padding:8px 0;border-top:1px solid #769db233;line-height:1.45}
+#extras .option input {margin:0 0 0 auto;flex:none;cursor:pointer}
+#extras .option b {font-size:.86em;margin-left:5px}
+#extras .option:has(:disabled) {opacity:1;cursor:default}
+#extras .option:has(:disabled) .card {filter:grayscale(1)}
+#extras .option:has(:checked) {color:var(--gold)}
+#extras .option small {font-size:14px}
+#drawPile {
+  display:flex;flex-wrap:wrap;justify-content:center;
+  gap:12px 2%;width:100%;max-width:460px;
+}
+#dock #drawPile .card {
+  width:18%;cursor:pointer;touch-action:manipulation;
+  transition:translate .2s ease,filter .2s ease;
+}
+#drawPile .picked,#drawPile .card:enabled:hover,#drawPile .card:focus-visible {
+  translate:0 -6px;
+  filter:drop-shadow(0 3px 9px #ffcf69aa)
+}
+@media (prefers-reduced-motion:no-preference) {
+  #drawPile .card {animation:spread-cards .32s backwards;animation-delay:calc(var(--order)*35ms)}
+  @keyframes spread-cards {from{opacity:0;transform:translateY(24px) rotate(-10deg)}}
+}
+@media (max-width: 880px) and (min-height:541px), (orientation:portrait) {
+  [data-phase='intro'] .spread {justify-content:center;gap:20px}
+  [data-phase='intro'] .script {margin:0 auto}
+  [data-phase='intro'] .illustration {max-width: min(100%,63svh)}
+}
+@media (max-height:670px) and (orientation:portrait) {
+  [data-phase='intro'] .illustration {max-width: min(100%,41svh)}
+  [data-phase='intro'] .spread {gap:12px; padding-block:10px}
+  .setup > p, .setup h1 {margin:0 0 6px}
+  #extras {margin:8px auto}
+  #extras summary {padding: 9px 0}
+  .setup .sides {margin-top:7px}
+  .setup #guide {margin:0 auto}
+  #version {margin-bottom:5px}
+  [data-phase='deal'] .illustration {max-width: min(100%,48svh)}
+}
+@media (max-height:540px) and (orientation:landscape) {
+  [data-phase='intro'] .spread {grid-template-columns:minmax(0,1.6fr) minmax(250px,1fr);padding-block:8px}
+  [data-phase='intro'] .illustration {position:sticky;top:20px;align-self:start;margin-top:12px}
+  .setup > p, .setup h1, .setup .sides {margin:0 0 4px}
+  #extras {margin:5px auto 10px}
+  #extras summary {padding:6px 0}
+  .setup #guide {margin:0 auto}
+  #version {margin-bottom:5px}
+}

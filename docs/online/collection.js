@@ -18,27 +18,17 @@ const Collection = (() => {
     ['เซลีน', 'ทายาทจันทร์', 'wins', 5],
     ['ฟอลิโอ', 'ผู้รักษาหน้าสุดท้าย', 'games', 10],
   ].map(([name, title, stat, goal], id) => Object.freeze({ id, name, title, stat, goal }));
-  const tints = [{ name: 'ดั้งเดิม' }, { name: 'ไพลิน' }, { name: 'ทับทิม', stat: 'wins', goal: 1 }].map(
-    Object.freeze,
-  );
-
   function unlocked(profile, item) {
     return (
       !!item &&
       (!item.stat || (Number.isSafeInteger(profile?.[item.stat]) && profile[item.stat] >= item.goal))
     );
   }
-  function available(profile, avatar, tint) {
-    return (
-      Number.isSafeInteger(avatar) &&
-      Number.isSafeInteger(tint) &&
-      unlocked(profile, items[avatar]) &&
-      unlocked(profile, tints[tint])
-    );
+  function available(profile, avatar) {
+    return Number.isSafeInteger(avatar) && unlocked(profile, items[avatar]);
   }
   return Object.freeze({
     items: Object.freeze(items),
-    tints: Object.freeze(tints),
     name: (id) => (Number.isSafeInteger(id) ? items[id]?.name : undefined),
     available,
   });

@@ -65,7 +65,7 @@ test('HTTP snapshots isolate five players, the monitor and a reconnected player'
     assert.ok(!reply.ticket && !reply.profile && !reply.state.game.private);
     assert.ok(!reply.state.game.roles && !('mark' in reply.state.game));
     for (const p of reply.state.players) {
-      assert.deepEqual(Object.keys(p).sort(), ['avatar', 'name', 'online', 'ready', 'tint']);
+      assert.deepEqual(Object.keys(p).sort(), ['avatar', 'name', 'online', 'ready']);
     }
     return reply.state;
   };
@@ -84,7 +84,37 @@ test('HTTP snapshots isolate five players, the monitor and a reconnected player'
     );
   for (let i = 1; i < 5; i++) await send(i, 'ready', { ready: true });
   epoch = (await send(0, 'start')).state.epoch;
+  const draw = await watch();
+  assert.equal(draw.capacity, 5);
+  assert.equal(draw.game.phase, 'draw');
+  for (const i of [0, 1, 2, 3, 4]) assert.deepEqual((await sync(i)).state.game.private, { pick: null });
+  const pick = { step: draw.game.step, card: 0, requestId: randomUUID() };
+  const picked = await send(1, 'pick', pick);
+  assert.deepEqual(picked.state.game.private, { pick: 0 });
+  assert.deepEqual((await send(1, 'pick', pick)).state, picked.state);
+  await send(1, 'pick', { step: 1, card: 1 }, 409);
+  await send(2, 'pick', { step: 1, card: 0 }, 409);
+  await send(0, 'capacity', { capacity: 6 }, 400);
+  await send(0, 'extras', { extras: ['percival'] }, 400);
+  const recovered = await post('join', { code, name: clients[1].name }, clients[1]);
+  await post('sync', { code }, clients[1], 403);
+  clients[1].ticket = recovered.ticket;
+  assert.deepEqual(recovered.state, picked.state);
+  for (const [i, card] of [
+    [0, 2],
+    [2, 1],
+    [3, 4],
+  ])
+    await send(i, 'pick', { step: 1, card });
+  const hidden = await watch();
+  assert.deepEqual(hidden.game.taken, [0, 1, 2, 4]);
+  for (const [i, card] of [2, 0, 1, 4, null].entries()) {
+    const result = await sync(i);
+    assert.deepEqual(result.state.game, { ...hidden.game, private: { pick: card } });
+  }
+  await send(4, 'pick', { step: 1, card: 3 });
   const publicState = await watch();
+  assert.equal(publicState.game.phase, 'deal');
   const roles = await Promise.all(
     clients.map(async (_, i) => {
       const { state } = await sync(i);
@@ -105,14 +135,14 @@ test('HTTP snapshots isolate five players, the monitor and a reconnected player'
   const [host, guest] = clients;
   await post('sync', { code }, { cookie: guest.cookie, ticket: host.ticket }, 403);
   await post('sync', { code }, { cookie: host.cookie }, 403);
-  await post('command', { code, type: 'ack', epoch, step: 1, requestId: randomUUID(), seat: 0 }, {}, 403);
+  await post('command', { code, type: 'ack', epoch, step: 2, requestId: randomUUID(), seat: 0 }, {}, 403);
   await post('join', { code, name: host.name }, { cookie: guest.cookie }, 400);
   assert.deepEqual((await post('watch', { code }, host)).state, publicState);
-  for (let i = 0; i < 5; i++) await send(i, 'ack', { step: 1 });
-  await send(1, 'propose', { step: 2, seat: 0, team: [0, 1] }, 409);
-  await send(0, 'propose', { step: 2, team: [0, 1] });
+  for (let i = 0; i < 5; i++) await send(i, 'ack', { step: 2 });
+  await send(1, 'propose', { step: 3, seat: 0, team: [0, 1] }, 409);
+  await send(0, 'propose', { step: 3, team: [0, 1] });
   const voting = await watch();
-  await send(1, 'vote', { step: 3, yes: false });
+  await send(1, 'vote', { step: 4, yes: false });
   assert.deepEqual(await watch(), voting);
   assert.equal((await sync(0)).state.game.private.submitted, false);
 
@@ -124,14 +154,14 @@ test('HTTP snapshots isolate five players, the monitor and a reconnected player'
   assert.deepEqual(rejoined.state, before.state);
   assert.equal(rejoined.state.game.private.submitted, true);
   await post('sync', { code }, old, 403);
-  await send(1, 'vote', { step: 3, yes: true }, 409);
-  for (const i of [0, 2, 3, 4]) await send(i, 'vote', { step: 3, yes: true });
+  await send(1, 'vote', { step: 4, yes: true }, 409);
+  for (const i of [0, 2, 3, 4]) await send(i, 'vote', { step: 4, yes: true });
   const ritual = await watch();
   assert.deepEqual(ritual.game.history[0].votes, [true, false, true, true, true]);
-  await send(2, 'card', { step: 4, seat: 1, card: 'bless' }, 409);
-  await send(1, 'card', { step: 4, card: 'bless' });
+  await send(2, 'card', { step: 5, seat: 1, card: 'bless' }, 409);
+  await send(1, 'card', { step: 5, card: 'bless' });
   assert.deepEqual(await watch(), ritual);
-  await send(0, 'card', { step: 4, card: 'bless' });
+  await send(0, 'card', { step: 5, card: 'bless' });
   assert.deepEqual((await watch()).game.missions, [{ team: [0, 1], leader: 0, success: true, curses: 0 }]);
 });
 
@@ -180,9 +210,67 @@ function lobby(t, count = 5) {
   };
 }
 
+test('Names must be visible and capacity must be an integer from five through ten', (t) => {
+  const rooms = new Rooms();
+  t.after(() => rooms.close());
+  for (const name of [
+    undefined,
+    12,
+    null,
+    '',
+    '\u200B',
+    '\uFE0F',
+    '\u3164',
+    '\u2800',
+    '\u0E48',
+    '    ',
+    'a'.repeat(15),
+  ]) {
+    assert.throws(() => rooms.handle('create', 'host', { name }), { status: 400 });
+  }
+  for (const capacity of [null, '5', 4, 11, 5.5, {}, false]) {
+    assert.throws(() => rooms.handle('create', 'host', { name: 'เจ้าบ้าน', capacity }), { status: 400 });
+  }
+  assert.equal(rooms.rooms.size, 0);
+  for (let capacity = 5; capacity <= 10; capacity++) {
+    const { state } = rooms.handle('create', 'host', { name: 'เจ้าบ้าน', capacity });
+    assert.equal(state.capacity, capacity);
+    assert.throws(() => rooms.handle('join', 'guest', { code: state.code, name: '\u2800' }), { status: 400 });
+    assert.throws(() => rooms.handle('join', 'guest', { code: state.code, name: 'เจ้า\u3164บ้าน' }), {
+      status: 400,
+    });
+  }
+});
+
+test('Only the host may change capacity and all seats must be ready before drawing cards', (t) => {
+  const { act, watch, join } = lobby(t);
+  assert.equal(watch().capacity, 5);
+  assert.throws(() => join(5));
+  assert.throws(() => act(1, 'capacity', { capacity: 10 }));
+  for (const capacity of [null, '5', 4, 11, 5.5, {}, false])
+    assert.throws(() => act(0, 'capacity', { capacity }));
+  for (let i = 1; i < 5; i++) act(i, 'ready', { ready: true });
+  act(0, 'capacity', { capacity: 10 });
+  assert.equal(watch().capacity, 10);
+  assert.ok(watch().players.every((p) => !p.ready));
+  act(0, 'extras', { extras: ['percival', 'morgana', 'oberon', 'mordred'] });
+  assert.throws(() => act(0, 'capacity', { capacity: 9 }));
+  assert.equal(watch().capacity, 10);
+  act(0, 'extras', { extras: [] });
+  act(0, 'capacity', { capacity: 6 });
+  for (let i = 1; i < 5; i++) act(i, 'ready', { ready: true });
+  assert.throws(() => act(0, 'start'));
+  join(5);
+  assert.throws(() => act(0, 'capacity', { capacity: 5 }));
+  assert.throws(() => act(0, 'start'));
+  act(5, 'ready', { ready: true });
+  assert.equal(act(0, 'start').game.phase, 'draw');
+});
+
 test('Lobby permissions, capacity, presence, host succession and expiry', (t) => {
   const { act, call, join, watch, advance } = lobby(t, 4);
   assert.throws(() => act(0, 'start'));
+  act(0, 'capacity', { capacity: 10 });
   for (let i = 4; i < 10; i++) join(i);
   assert.throws(() => join(10));
   assert.throws(() => act(1, 'extras', { extras: ['morgana'] }));
@@ -208,9 +296,8 @@ test('Lobby permissions, capacity, presence, host succession and expiry', (t) =>
 
 test('Finishing once grants persistent unlocks, rejoining before reset preserves the seat', (t) => {
   const { act, call, join, watch, players, restart } = lobby(t);
-  const equip = (i, avatar, tint = 0) => call(i, 'equip', { avatar, tint });
+  const equip = (i, avatar) => call(i, 'equip', { avatar });
   assert.throws(() => equip(0, 1));
-  assert.throws(() => equip(0, 0, 2));
   assert.throws(() => equip(0, '1'));
   const start = () => {
     for (let i = 1; i < 5; i++) act(i, 'ready', { ready: true });
@@ -224,6 +311,7 @@ test('Finishing once grants persistent unlocks, rejoining before reset preserves
   const { epoch } = start();
   assert.notEqual(epoch, first.epoch);
   assert.throws(() => act(0, 'ack', { epoch: first.epoch }), { status: 409 });
+  for (let i = 0; i < 5; i++) act(i, 'pick', { card: 4 - i });
   for (let i = 0; i < 5; i++) act(i, 'ack');
   const roles = players.map((_, i) => call(i, 'sync').state.game.private.role);
   for (let mission = 0; mission < 3; mission++) {
@@ -249,8 +337,6 @@ test('Finishing once grants persistent unlocks, rejoining before reset preserves
     assert.equal(profile.wins, +enemy(role));
     assert.equal(equip(i, 1).profile.avatar, 1);
   }
-  assert.equal(equip(assassin, 1, 2).profile.tint, 2);
-  assert.throws(() => equip(roles.indexOf('knight'), 1, 2));
   act(3, 'leave');
   assert.equal(join(3).me, 3);
   act(4, 'leave');
@@ -264,5 +350,5 @@ test('Finishing once grants persistent unlocks, rejoining before reset preserves
   // Profiles survive a process restart. Live rooms and match data are ephemeral.
   restart();
   assert.throws(watch, { status: 404 });
-  assert.deepEqual({ ...call(assassin, 'profile').profile }, { games: 1, wins: 1, avatar: 1, tint: 2 });
+  assert.deepEqual({ ...call(assassin, 'profile').profile }, { games: 1, wins: 1, avatar: 1 });
 });

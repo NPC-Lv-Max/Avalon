@@ -4,6 +4,7 @@ import re
 import sys
 
 from playwright.sync_api import sync_playwright
+from round_helpers import stack_card
 
 
 source = Path(sys.argv[1] if len(sys.argv) > 1 else 'Avalon-Round.html')
@@ -15,7 +16,7 @@ def check(page):
     page.on('pageerror', lambda exc: errors.append(str(exc)))
     page.set_default_timeout(8000)
     page.route('**/*', lambda r: r.fulfill(path=source) if r.request.url == url else r.abort())
-    page.goto(url, timeout=30000)
+    page.goto(url, timeout=60000)
     page.evaluate("""() => {
         CouncilAI.ballot = (g, yes) => g.players.map(() => yes);
         CouncilAI.propose = (g, n) => Array.from({length: n}, (_, i) => i);
@@ -49,10 +50,9 @@ def check(page):
 
     def start(count):
         page.tap(f'[data-count-choice="{count}"]')
-        page.tap('#config')
-        page.select_option('#choose', 'shadow')
-        page.tap('#restart')
-        step('#next', 'flip')
+        stack_card(page, 'shadow', 2)
+        step('#next', 'deal')
+        step('[data-pick="2"]', 'flip')
         step('#mycard', 'role')
         step('#next', 'nominate')
         phase = track('current')
@@ -158,7 +158,8 @@ def check(page):
     step('#next', 'finish')
     assert 'ชนะ' in track('won', 'won', 'won')
     step('#next', 'intro')
-    step('#next', 'flip')
+    step('#next', 'deal')
+    step('[data-pick="0"]', 'flip')
     step('#mycard', 'role')
     step('#next', 'nominate')
     track('current')

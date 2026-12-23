@@ -17,10 +17,10 @@ def check(page):
 
     for count in range(6, 10):
         if count > 6:
-            page.tap('#settings')
+            page.tap('#exitPractice')
             page.tap('#restart')
         page.tap(f'[data-count-choice="{count}"]')
-        for selector, phase in [('.pile', 'flip'), ('#mycard', 'role'), ('#next', 'nominate')]:
+        for selector, phase in [('#next', 'deal'), ('[data-pick="1"]', 'flip'), ('#mycard', 'role'), ('#next', 'nominate')]:
             page.tap(selector)
             page.wait_for_function('p => game.phase === p && !busy', arg=phase)
 

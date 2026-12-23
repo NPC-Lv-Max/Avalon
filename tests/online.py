@@ -48,7 +48,7 @@ def inspect_public(replies):
         state = payload['state']
         assert state['me'] is None and len(state['players']) == 5
         for player in state['players']:
-            assert set(player) <= {'name', 'avatar', 'tint', 'ready', 'online'}
+            assert set(player) <= {'name', 'avatar', 'ready', 'online'}
         game = state['game']
         if not game:
             continue
@@ -58,7 +58,7 @@ def inspect_public(replies):
         assert all(set(m) <= {'leader', 'team', 'curses', 'success'} for m in game['missions'])
         if game['phase'] != 'finish':
             assert 'roles' not in game and 'mark' not in game and game['outcome'] is None
-    assert phases == {'deal', 'nominate', 'vote', 'ritual', 'mark', 'finish'}, phases
+    assert phases == {'draw', 'deal', 'nominate', 'vote', 'ritual', 'mark', 'finish'}, phases
 
 
 def play(browser):
@@ -89,7 +89,17 @@ def play(browser):
     code = room['code']
     assert room['me'] == room['host'] == 0 and re.fullmatch('[A-Z2-9]{6}', code)
     for i, page in enumerate(players[1:], 1):
-        assert enter(page, 'join', f'ผู้เล่น {i+1}', code)['me'] == i
+        if i == 1:
+            page.goto(base_url + '/?room=' + code)
+            expect(page.locator('.invited')).to_contain_text(code)
+            page.fill('#name','   ')
+            page.click('#enter')
+            expect(page.locator('#entry')).to_be_visible()
+            page.fill('#name','ผู้เล่น 2')
+            page.click('#enter')
+            expect(page.locator('#roomCode')).to_have_text(code)
+        else:
+            assert enter(page, 'join', f'ผู้เล่น {i+1}', code)['me'] == i
         command(page, '#ready', 'ready')
     assert enter(monitor, 'watch', code=code)['me'] is None
     players[0].click('#chat')
@@ -101,6 +111,16 @@ def play(browser):
     assert not monitor.locator('#chatForm').count()
     monitor.click('#close')
     command(players[0], '#begin', 'start')
+    phase('draw')
+    for i, page in enumerate(players):
+        assert not page.locator('#role, #showRole').count()
+        state = command(page, f'[data-pick="{4-i}"]', 'pick')
+        if i<4:
+            assert state['game']['private']=={'pick':4-i}
+        if i==0:
+            page.reload()
+            expect(page.locator('.mine')).to_have_count(1)
+            assert not page.locator('[data-pick]:enabled').count()
     phase('deal')
 
     roles = []
@@ -174,7 +194,7 @@ def play(browser):
     expect(players[0].locator('[data-hero="1"] small')).to_have_text('ปลดล็อกแล้ว')
     players[0].click('[data-hero="1"]')
     players[0].click('.ward-action')
-    players[0].click('[data-tint="1"]')
+    assert not players[0].locator('[data-tint]').count()
     with players[0].expect_response('**/api/equip') as response:
         players[0].click('.ward-action')
     assert response.value.json()['profile']['avatar'] == 1
@@ -182,7 +202,7 @@ def play(browser):
     players[0].click('#start')
     expect(players[0].locator('#profile')).to_contain_text('บราม')
     players[0].click('#dress')
-    expect(players[0].locator('[data-tint="1"]')).to_have_attribute('aria-pressed', 'true')
+    expect(players[0].locator('[data-hero="1"]')).to_have_attribute('aria-pressed', 'true')
     players[0].click('[data-hero="12"]')
     expect(players[0].locator('.ward-action')).to_be_disabled()
     print('Five independent players, monitor privacy, reload after vote and final guess OK')

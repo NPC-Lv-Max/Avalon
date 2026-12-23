@@ -22,14 +22,14 @@
     assassin: 'ทายเมอร์ลินได้ครั้งเดียวหลังอัศวินผ่านครบ 3 ด่าน ทายถูกโจรพลิกชนะ',
     knight: 'ช่วยจัดทีมที่ไว้ใจได้ ส่งไพ่สำเร็จ และปกป้องเมอร์ลิน',
     shadow: 'รู้จักโจรคนอื่นยกเว้นโอเบอรอน เลือกส่งไพ่สำเร็จหรือขัดขวางได้',
-    mordred: 'ซ่อนตัวจากเมอร์ลิน',
+    mordred: 'เมอร์ลินมองไม่เห็นว่าคุณเป็นโจร แต่โจรคนอื่นยังรู้จักคุณ ยกเว้นโอเบอรอน',
     morgana: 'เพอร์ซิวัลมองเห็นคุณกับเมอร์ลินโดยแยกไม่ออกว่าใครเป็นใคร',
-    percival: 'รู้ว่าใครอาจเป็นเมอร์ลิน คอยช่วยปกป้องเขา',
+    percival: 'เห็นเมอร์ลินเพื่อช่วยปกป้องเขา ถ้ามีมอร์กานาจะเห็นทั้งคู่โดยไม่รู้ว่าใครเป็นใคร',
     oberon: 'คุณกับโจรคนอื่นไม่รู้จักกัน เมอร์ลินยังมองเห็นคุณ',
   };
   const modal = $('dialog');
   const mainBoard = $('.board-host');
-  const portrait = (p) => Wardrobe.portrait(p.avatar, p.tint);
+  const portrait = (p) => Wardrobe.portrait(p.avatar);
   const primary = (id, label, disabled = false) =>
     `<button class="gold" id="${id}" ${disabled ? 'disabled' : ''}><span>${label}</span></button>`;
   const secondary = (id, label, symbol) =>
@@ -38,7 +38,7 @@
     const node = $(selector);
     if (node) node.onclick = callback;
   };
-  let profile = { games: 0, wins: 0, avatar: 0, tint: 0 },
+  let profile = { games: 0, wins: 0, avatar: 0 },
     page = 'title',
     state = null,
     session = null;
@@ -156,6 +156,9 @@
       '#recap',
       '#mapOpen',
       '#roomInfo',
+      '#roomAction',
+      '#roomSetup',
+      '#drawTable',
       '#guestList',
       '#roster',
       '.board-host',
@@ -206,47 +209,80 @@
       schedule(450);
     }
   }
-  async function equip(avatar, tint) {
+  async function equip(avatar) {
     try {
-      const data = await api('equip', { avatar, tint });
+      const data = await api('equip', { avatar });
       profile = data.profile;
       if (page === 'dress') navigate('dress');
-      toast('สวมชุดแล้ว');
+      toast('เปลี่ยนตัวละครแล้ว');
     } catch (e) {
       toast(errorText(e));
     }
   }
-  function entry(mode) {
+  function sizes(capacity, minimum = 5) {
+    return `<div class="seatCount" role="group" aria-label="จำนวนผู้เล่น">${[5, 6, 7, 8, 9, 10]
+      .map(
+        (n) =>
+          `<button type="button" data-capacity="${n}" aria-pressed="${capacity === n}" ${n < minimum ? 'disabled' : ''}>${n}</button>`,
+      )
+      .join('')}</div>`;
+  }
+  function entry(mode, invitation = '') {
     const watch = mode === 'watch',
       create = mode === 'create';
-    const title = create ? 'สร้างห้อง' : watch ? 'โหมดมอนิเตอร์' : 'ใส่รหัสห้อง';
+    const title = create ? 'สร้างห้อง' : watch ? 'โหมดมอนิเตอร์' : invitation ? 'เข้าร่วมสภา' : 'ใส่รหัสห้อง';
+    let capacity = 5;
     pop(
       title,
       `<form id="entry">
+      ${invitation ? `<div class="invited">รหัสห้อง <b>${invitation}</b></div>` : ''}
       ${
         watch
-          ? '<p>เปิดบนจอกลางเพื่อดูโต๊ะและผลการเล่น โดยไม่ใช้ที่นั่งและไม่เห็นไพ่ลับ</p>'
+          ? '<p>เปิดจอกลางเพื่อดูโต๊ะและผลการเล่น จอนี้ไม่ใช้ที่นั่งและไม่เห็นไพ่ลับ</p>'
           : `<div class="identity">${portrait(profile)}<span>${Collection.name(profile.avatar)}</span></div>
-      <label>ชื่อผู้เล่น<input id="name" required autocomplete="off" placeholder="ชื่อที่เพื่อนเห็น" maxlength="14"></label>`
+      <label>ชื่อผู้เล่น<input id="name" required autocomplete="off" placeholder="ตั้งชื่อที่เพื่อนจะเห็น" maxlength="14"></label>`
       }
-      ${create ? '<p>รองรับ 5–10 คน ส่งรหัสให้เพื่อนหลังสร้างห้อง</p>' : `<label>รหัสห้อง<input id="code" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="รหัส 6 ตัว" minlength="6" maxlength="6"></label>`}
+      ${create ? `<div class="entryCount">จำนวนผู้เล่นรวมคุณด้วย${sizes(capacity)}</div>` : invitation ? '' : `<label>รหัสห้อง<input id="code" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="รหัส 6 ตัว" minlength="6" maxlength="6"></label>`}
       ${primary('enter', create ? 'สร้างห้อง' : watch ? 'เปิดจอมอนิเตอร์' : 'เข้าห้อง')}
-    </form>`,
+      </form>`,
       'entry',
     );
-    if (!watch) $('#name').value = localStorage.getItem('avalon.name') || '';
-    if (!watch && !$('#name').value) $('#name').focus();
-    else if (!create) $('#code').focus();
+    if (create) {
+      const buttons = $('#entry').querySelectorAll('[data-capacity]');
+      buttons.forEach(
+        (btn) =>
+          (btn.onclick = () => {
+            capacity = +btn.dataset.capacity;
+            buttons.forEach((b) => b.setAttribute('aria-pressed', b === btn));
+          }),
+      );
+    }
+    if (!watch) {
+      const input = $('#name');
+      if (!invitation) input.value = localStorage.getItem('avalon.name') || '';
+      input.oninput = () => input.setCustomValidity('');
+      input.focus();
+      input.select();
+    } else $('#code').focus();
     $('#entry').onsubmit = async (e) => {
       e.preventDefault();
       if (busy) return;
-      const name = $('#name')?.value.trim(),
-        code = $('#code')?.value.trim().toUpperCase();
+      const name = $('#name')
+        ?.value.normalize('NFC')
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{Cc}]/gu, '')
+        .trim()
+        .replace(/\s+/gu, ' ');
+      if (!watch && !/[\p{L}\p{N}\p{S}\p{P}]/u.test(name)) {
+        $('#name').setCustomValidity('กรุณาตั้งชื่อก่อนเข้าห้อง');
+        $('#name').reportValidity();
+        return;
+      }
+      const code = invitation || $('#code')?.value.trim().toUpperCase();
       const btn = $('#enter');
       btn.disabled = busy = true;
       try {
         if (!watch) await getProfile();
-        const data = await api(mode, { name, code });
+        const data = await api(mode, { name, code, capacity: create ? capacity : undefined });
         if (!watch) localStorage.setItem('avalon.name', name);
         saveSession({ code: data.state.code, watch, ticket: data.ticket });
         close();
@@ -269,8 +305,11 @@
     if (page === 'dress' || page === 'missions') navigate(page);
   }
   function displayProfile() {
-    $('#profile').innerHTML =
-      `${portrait(profile)} <span>${Collection.name(profile.avatar)}</span><small>ชนะ ${profile.wins} / ${profile.games} เกม</small>`;
+    const rate = profile.games ? Math.round((100 * profile.wins) / profile.games) : 0;
+    const stats = profile.games
+      ? `<small class="stats"><span>ชนะ ${rate}%</span> · <span>แพ้ ${100 - rate}%</span></small>`
+      : '';
+    $('#profile').innerHTML = `${portrait(profile)} <span>${Collection.name(profile.avatar)}</span>${stats}`;
   }
   function navigate(next) {
     close();
@@ -284,7 +323,7 @@
       $('#nav').innerHTML =
         next === 'title'
           ? ''
-          : `<button id="backPage">${icon('back')} ${next === 'lobby' ? 'หน้าเริ่มเกม' : 'ล็อบบี้'}</button>`;
+          : `<button id="backPage">${icon('back')} ${next === 'lobby' ? 'หน้าเริ่มเกม' : 'ท้องพระโรง'}</button>`;
       on('#backPage', () => navigate(next === 'lobby' ? 'title' : 'lobby'));
     }
     window.scrollTo(0, 0);
@@ -293,7 +332,8 @@
     pop(
       'วิธีเล่น',
       `<ol class="guide">
-      <li><b>รวมกลุ่ม 5–10 คน</b> สร้างห้องและบอกรหัสให้เพื่อน ทุกคนใช้เบราว์เซอร์หรืออุปกรณ์ของตัวเอง กดพร้อม แล้วให้เจ้าของห้องเริ่มเกม</li>
+      <li><b>รวมกลุ่ม 5–10 คน</b> กำหนดจำนวนคนแล้วส่งลิงก์หรือให้เพื่อนสแกน QR แต่ละคนตั้งชื่อบนเครื่องของตัวเอง เมื่อทุกคนพร้อม เจ้าของห้องจึงกดเริ่มเกม</li>
+      <li><b>หยิบไพ่คว่ำคนละใบ</b> เมื่อทุกคนหยิบครบแล้ว จึงเปิดดูไพ่ของตัวเองได้</li>
       <li><b>ดูไพ่คนเดียว</b> จดจำฝ่ายและเบาะแสของคุณ กดรับทราบแล้วปิดไพ่ คุยกันทางแชทห้องหรือพูดคุยภายนอกเกม</li>
       <li><b>เลือกทีม</b> ผู้นำโยนเหรียญหรือแตะที่นั่งตามจำนวนบนแผนที่ จะเลือกตัวเองก็ได้ ทุกคนโหวตพร้อมกัน ต้องเห็นชอบเกินครึ่ง เสมอถือว่าไม่ผ่าน แล้วส่งดาบให้คนถัดไป</li>
       <li><b>ส่งไพ่ลงจอก</b> คนในทีมเท่านั้นที่ส่งไพ่ อัศวินส่งสำเร็จ โจรเลือกสำเร็จหรือล้มเหลว ไพ่ล้มเหลวใบเดียวทำให้ด่านนั้นล้มเหลว ผลรวมจะเปิดเมื่อส่งครบ</li>
@@ -320,7 +360,7 @@
   for (const [id, label, symbol] of [
     ['join', 'ใส่รหัสห้อง', 'joinIcon'],
     ['watch', 'โหมดมอนิเตอร์', 'monitor'],
-    ['dress', 'แต่งตัว', 'armor'],
+    ['dress', 'ตัวละคร', 'armor'],
     ['missions', 'ภารกิจปลดล็อก', 'cup'],
     ['help', 'วิธีเล่น', 'book'],
   ]) {
@@ -346,7 +386,7 @@
     const active = state.game && !state.game.outcome;
     const message = active
       ? 'คุณกลับมาที่นั่งเดิมได้ด้วยรหัสห้องและชื่อเดิมในเบราว์เซอร์นี้ เกมจะรอเมื่อถึงตาของคุณ'
-      : 'คุณจะกลับไปที่ล็อบบี้';
+      : 'คุณจะกลับไปที่ท้องพระโรง';
     pop(
       'ออกจากห้อง ' + state.code,
       `<p>${message}</p>${primary('confirmLeave', active ? 'พักเกมและออก' : 'ออกจากห้อง')}${active && host() ? secondary('abort', 'ยกเลิกเกมทั้งห้อง') : ''}`,
@@ -369,8 +409,8 @@
     $('#nav').innerHTML =
       `<button id="leave" title="ออกจากห้อง" aria-label="ออกจากห้อง" class="round">${icon('door')}</button>
       <button id="roomTag" title="คัดลอกรหัสห้อง">${monitor() ? icon('monitor') : ''} ${state.code}</button>
-      ${state.game ? badge('log', 'book', 'บันทึกมติ') : badge('rules', 'book', 'วิธีเล่น')}
-      ${state.game && !monitor() ? badge('role', 'cardsIcon', 'ดูไพ่ของคุณ') : ''}
+      ${state.game && state.game.phase !== 'draw' ? badge('log', 'book', 'บันทึกมติ') : badge('rules', 'book', 'วิธีเล่น')}
+      ${state.game && state.game.phase !== 'draw' && !monitor() ? badge('role', 'cardsIcon', 'ดูไพ่ของคุณ') : ''}
       ${badge('chat', 'speak', 'แชทห้อง')}`;
     on('#roomTag', copyCode);
     on('#leave', leave);
@@ -412,36 +452,81 @@
     }
   }
   function waiting() {
-    const { players, extras, me } = state;
-    const enough = players.length >= 5;
+    const { players, extras, me, capacity, code } = state;
+    const enough = players.length === capacity;
     const ready = players.every((p, i) => p.online && (p.ready || i === state.host));
     const status = !enough
-      ? `รออีก ${5 - players.length} คนเพื่อเริ่มเกม`
-      : ready
-        ? 'ทุกคนพร้อมแล้ว'
-        : 'รอสมาชิกกดพร้อม';
-    const label = monitor() ? 'จอมอนิเตอร์' : host() ? 'คุณเป็นเจ้าของห้อง' : 'ห้องรอ';
-    const counts = RoundRules.counts(Math.max(5, players.length));
-    $('#roomInfo').innerHTML =
-      `<svg class="crest" aria-hidden="true"><use href="#crest"/></svg><div class="overline">${label}</div>
-    <h1>รหัสห้อง</h1>
-    <button id="copy" title="คัดลอกรหัสห้อง"><span id="roomCode">${state.code}</span>${icon('copyIcon')}</button>
-    <p>${status}</p>
-    ${host() ? primary('begin', 'เริ่มเกม', !ready || !enough) : monitor() ? '<p>จอนี้แสดงข้อมูลร่วมของสภาเท่านั้น</p>' : primary('ready', players[me].ready ? 'ยกเลิกพร้อม' : 'พร้อมแล้ว')}
-    <small>${enough ? `อัศวิน ${counts.good} คน · โจร ${counts.bad} คน` : 'รองรับ 5–10 คน'}</small>
-    <div class="extras"><h3>บทบาทเสริม</h3>${host() ? RoundRules.optional.map((r) => `<label><input type="checkbox" value="${r}" ${extras.includes(r) ? 'checked' : ''} ${!extras.includes(r) && RoundRules.enemy(r) && extras.filter(RoundRules.enemy).length >= counts.bad - 1 ? 'disabled' : ''}>${roleNames[r]}</label>`).join('') : extras.map((r) => roleNames[r]).join(' · ') || 'ใช้บทบาทพื้นฐาน'}</div>`;
-    $('#guestList').innerHTML = `<h2>สมาชิกสภา <small>${players.length} / 10</small></h2>${players
+      ? `รออีก ${capacity - players.length} คนจึงจะครบโต๊ะ`
+      : players.some((p) => !p.online)
+        ? 'รอผู้เล่นที่หลุดกลับเข้าห้อง'
+        : ready
+          ? 'ทุกคนพร้อมแล้ว'
+          : 'รอสมาชิกกดพร้อม';
+    const owner = host();
+    const counts = RoundRules.counts(capacity);
+    const cap = counts.bad - 1;
+    const used = extras.filter(RoundRules.enemy).length;
+    const selected = owner ? RoundRules.optional : extras;
+    const note = owner ? 'คุณเป็นเจ้าของห้อง' : monitor() ? 'จอมอนิเตอร์' : 'รหัสห้อง';
+    const url = Invite.link(code);
+    $('#roomInfo').innerHTML = `<button id="qrExpand" aria-label="ขยาย QR เข้าห้อง">${Invite.qr(url)}</button>
+      <div><div class="roomCaption">${note}</div>
+      <button id="copy" title="คัดลอกรหัสห้อง"><span id="roomCode">${code}</span>${icon('copyIcon')}</button>
+      ${secondary('invite', 'แชร์ให้เพื่อน', 'shareIcon')}</div>`;
+    const openRoles = $('#roleSettings')?.open ?? matchMedia('(min-width:801px)').matches;
+    $('#roomSetup').innerHTML = `<div class="roomHeading"><h1>${owner ? 'จัดโต๊ะประชุม' : 'โต๊ะประชุม'}</h1>
+      <span>${capacity} คน</span></div>
+      ${owner ? sizes(capacity, players.length) : ''}
+      <div class="factions"><span>อัศวิน ${counts.good} คน</span><i>✦</i><span>โจร ${counts.bad} คน</span></div>
+      <p class="coreRoles">ทุกเกมมี <b>เมอร์ลิน</b> คอยช่วยฝ่ายอัศวิน และ <b>มือสังหาร</b> ที่ทายตัวเมอร์ลินได้ตอนจบ</p>
+      ${
+        selected.length
+          ? `<details id="roleSettings" class="extras" ${openRoles || !owner ? 'open' : ''}>
+      <summary>${owner ? 'เพิ่มตัวละครพิเศษ' : 'ตัวละครพิเศษในเกมนี้'} <span>${extras.length ? extras.length + ' ตัว' : 'ไม่บังคับ'}</span></summary>
+      ${owner ? `<p>มือใหม่เล่นแบบพื้นฐานได้เลย ตัวละครที่เลือกจะแทนสมาชิกฝ่ายเดิม · เลือกโจรแล้ว ${used}/${cap}</p>` : ''}
+      ${selected
+        .map((r) => {
+          const evil = RoundRules.enemy(r);
+          const checked = extras.includes(r);
+          const disabled = evil && !checked && used >= cap;
+          return `<label class="roleOption ${evil ? 'evil' : ''}">
+          <span class="miniCard">${Cards.art(r)}</span>
+          <span><b>${roleNames[r]}</b><em>${evil ? 'โจร' : 'อัศวิน'}</em><small>${powers[r]}</small></span>
+          ${owner ? `<input type="checkbox" value="${r}" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''}>` : ''}
+        </label>`;
+        })
+        .join('')}</details>`
+          : '<p class="coreRoles">วงนี้ใช้ตัวละครพื้นฐาน</p>'
+      }
+      ${owner && players.length > 1 ? '<small class="roomNote">เมื่อเปลี่ยนจำนวนคนหรือตัวละคร เพื่อนต้องกดพร้อมใหม่</small>' : ''}`;
+    $('#guestList').innerHTML = `<h2>สมาชิกสภา <small>${players.length} / ${capacity}</small></h2>${players
       .map(
-        (p, i) => `
-      <div class="guest"><span>${i + 1}</span>${avatar(i)}<b>${name(i)}${i === me ? ' (คุณ)' : ''}</b>
+        (
+          p,
+          i,
+        ) => `<div class="guest"><span>${i + 1}</span>${avatar(i)}<b>${name(i)}${i === me ? ' (คุณ)' : ''}</b>
       <small class="${!p.online ? 'offline' : i === state.host ? 'captain' : p.ready ? 'ready' : ''}">${!p.online ? 'หลุด' : i === state.host ? 'เจ้าของห้อง' : p.ready ? 'พร้อม' : 'รอ'}</small>
-      ${host() && i !== me ? `<button data-remove="${i}" title="นำออก" aria-label="นำ ${name(i)} ออกจากห้อง">×</button>` : ''}</div>`,
+      ${owner && i !== me ? `<button data-remove="${i}" title="นำออก" aria-label="นำ ${name(i)} ออกจากห้อง">×</button>` : ''}</div>`,
       )
       .join('')}
-      ${players.length < 10 ? '<p class="empty-seat">ส่งรหัสห้องให้เพื่อนเพื่อเข้าร่วม</p>' : ''}`;
+      ${!enough ? '<p class="empty-seat">สแกน QR หรือเปิดลิงก์แล้วตั้งชื่อเพื่อเข้าร่วม</p>' : ''}`;
+    $('#roomAction').innerHTML = `<p aria-live="polite">${status}</p>
+      ${owner ? primary('begin', 'เริ่มเกม', !ready || !enough) : monitor() ? '<small>จอนี้แสดงข้อมูลร่วมของสภาเท่านั้น</small>' : primary('ready', players[me].ready ? 'ยกเลิกพร้อม' : 'พร้อมแล้ว')}`;
     on('#copy', copyCode);
+    const invite = () => Invite.open(code, pop, toast);
+    on('#qrExpand', invite);
+    on('#invite', invite);
     on('#begin', () => command('start'));
     on('#ready', () => command('ready', { ready: !players[me].ready }));
+    $('#roomSetup')
+      .querySelectorAll('[data-capacity]')
+      .forEach(
+        (btn) =>
+          (btn.onclick = () => {
+            const value = +btn.dataset.capacity;
+            if (value !== capacity) command('capacity', { capacity: value });
+          }),
+      );
     document.querySelectorAll('.extras input').forEach(
       (box) =>
         (box.onchange = async () => {
@@ -468,7 +553,7 @@
   }
   function showRole() {
     const g = state.game;
-    if (!g?.private) return;
+    if (!g?.private?.role) return;
     const { role, allies, enemies, candidates, submitted } = g.private;
     const traitor = RoundRules.enemy(role);
     const clue =
@@ -540,9 +625,7 @@
   function showUnlocks(won) {
     const earned = (item) =>
       item.goal === profile[item.stat] && (item.stat === 'games' || (won && item.stat === 'wins'));
-    const heroes = Collection.items.filter(earned).map((item) => Wardrobe.portrait(item.id, 0) + item.name);
-    const dyes = Collection.tints.filter(earned).map((item) => 'สีชุด' + item.name);
-    const rewards = heroes.concat(dyes);
+    const rewards = Collection.items.filter(earned).map((item) => Wardrobe.portrait(item.id) + item.name);
     if (rewards.length)
       $('#turn').insertAdjacentHTML(
         'beforeend',
@@ -603,12 +686,58 @@
     );
     on('#guess', () => command('guess', { target }));
   }
+  function drawCards(g) {
+    const table = $('#drawTable'),
+      n = state.capacity,
+      pick = g.private?.pick;
+    if (!table.childElementCount) {
+      table.innerHTML = `<svg class="crest" aria-hidden="true"><use href="#crest"/></svg><h1></h1>
+        <p>รอทุกคนหยิบครบ แล้วเปิดดูไพ่ของคุณคนเดียว</p>
+        <div class="drawGrid" data-count="${n}">${state.players
+          .map(
+            (_, i) =>
+              `<button data-pick="${i}" style="--i:${i}"><span>${Cards.art('back')}</span><b></b></button>`,
+          )
+          .join('')}</div>
+        <div class="drawProgress" role="status"></div>`;
+      table.querySelectorAll('[data-pick]').forEach(
+        (btn) =>
+          (btn.onclick = async () => {
+            if (busy || btn.disabled) return;
+            SFX.play('paper');
+            await command('pick', { card: +btn.dataset.pick });
+          }),
+      );
+    }
+    table.querySelector('h1').textContent = monitor()
+      ? 'สภากำลังหยิบไพ่'
+      : pick == null
+        ? 'หยิบไพ่ของคุณ 1 ใบ'
+        : 'คุณหยิบไพ่แล้ว';
+    table.querySelector('.drawProgress').textContent = `หยิบแล้ว ${g.taken.length} จาก ${n} คน`;
+    table.querySelectorAll('[data-pick]').forEach((btn, i) => {
+      const mine = pick === i,
+        taken = g.taken.includes(i);
+      btn.disabled = monitor() || taken || pick != null;
+      btn.classList.toggle('taken', taken && !mine);
+      btn.classList.toggle('mine', mine);
+      btn.querySelector('b').textContent = mine ? 'ของคุณ' : taken ? '✓' : i + 1;
+      btn.setAttribute(
+        'aria-label',
+        'ไพ่ใบที่ ' + (i + 1) + (mine ? ' ของคุณ' : taken ? ' มีคนหยิบแล้ว' : ''),
+      );
+    });
+  }
   function play() {
     const { game: g, me } = state;
     const priv = g.private;
     const { good, bad } = RoundRules.score(g);
     const picking = g.phase === 'nominate' && g.leader === me;
     $('#game').dataset.phase = g.phase;
+    $('#drawTable').hidden = g.phase !== 'draw';
+    $('.play-layout').hidden = g.phase === 'draw';
+    if (g.phase === 'draw') return drawCards(g);
+    $('#drawTable').replaceChildren();
     QuestMap.update({ ...g, players: state.players, team: picking ? draft : g.team }, name);
     on('#mapOpen', () => QuestMap.open(pop));
     Board.render(mainBoard, state, draft, toggle);
@@ -705,7 +834,7 @@
               ? primary('reset', 'กลับห้องรอ')
               : monitor()
                 ? ''
-                : secondary('returnLobby', 'กลับล็อบบี้')),
+                : secondary('returnLobby', 'กลับท้องพระโรง')),
           monitor() ? 'จบเกม' : won ? 'คุณชนะ' : 'คุณแพ้',
         );
         if (!monitor()) showUnlocks(won);
@@ -739,20 +868,24 @@
       navigate(next);
       roomNav();
     }
+    if (!switched && old?.game?.phase === 'draw' && moved) roomNav();
     if (moved) {
       draft = [];
       target = null;
       if (modal.open && modal.dataset.kind !== 'chat') close();
       if (next === 'game')
         SFX.play(
-          { deal: 'deal', ritual: 'magic', vote: 'coin', mark: 'sword', finish: 'success' }[
+          { draw: 'deal', deal: 'magic', ritual: 'magic', vote: 'coin', mark: 'sword', finish: 'success' }[
             state.game.phase
           ] || 'sword',
         );
     }
-    if (next === 'room') waiting();
-    else if (
+    if (next === 'room') {
+      if (switched) $('#roomSetup').replaceChildren();
+      waiting();
+    } else if (
       moved ||
+      state.game.phase === 'draw' ||
       old?.host !== state.host ||
       old?.game?.private?.submitted !== state.game.private?.submitted
     )
@@ -766,6 +899,21 @@
   }
   async function init() {
     try {
+      const url = new URL(location.href);
+      if (url.searchParams.has('room')) {
+        const code = url.searchParams.get('room').trim().toUpperCase();
+        url.searchParams.delete('room');
+        history.replaceState(null, '', url);
+        navigate('lobby');
+        await getProfile();
+        if (/^[A-HJ-NP-Z2-9]{6}$/.test(code)) entry('join', code);
+        else {
+          entry('join');
+          toast('ลิงก์ไม่ถูกต้อง กรุณาใส่รหัสห้อง 6 ตัว');
+        }
+        return;
+      }
+      if (location.hash === '#hall') navigate('lobby');
       const saved = JSON.parse(sessionStorage.getItem('avalon.seat') || 'null');
       if (saved) {
         session = saved;

@@ -7,17 +7,17 @@ const R = require('../docs/round/rules.js');
 // Never serialize the moderator or take a seat number from the command.
 class Match {
   #game;
-  #phase = 'deal';
+  #phase = 'draw';
   #step = 1;
   #pending = new Map();
 
   constructor(n, extras = []) {
-    if (!Array.isArray(extras)) throw new Error('บทบาทเสริมไม่ถูกต้อง');
+    if (!Array.isArray(extras)) throw new Error('บทพิเศษไม่ถูกต้อง');
     try {
       this.#game = R.create(n, 'random', extras, randomInt);
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
-      throw new Error('จำนวนผู้เล่นหรือบทบาทเสริมไม่ถูกต้อง');
+      throw new Error('จำนวนผู้เล่นหรือบทพิเศษไม่ถูกต้อง');
     }
   }
 
@@ -40,6 +40,14 @@ class Match {
       history: g.history.filter((entry) => entry.open),
       outcome: g.outcome,
     };
+    if (this.#phase === 'draw') {
+      state.taken = Array.from(this.#pending.values()).sort((a, b) => a - b);
+      if (seat !== null) {
+        this.#checkSeat(seat);
+        state.private = { pick: this.#pending.get(seat) ?? null };
+      }
+      return structuredClone(state);
+    }
     if (seat !== null) {
       this.#checkSeat(seat);
       const role = g.players[seat];
@@ -70,6 +78,23 @@ class Match {
     const g = this.#game;
     const pending = this.#pending;
     if (pending.has(seat)) throw new Error('คุณส่งคำตอบแล้ว');
+
+    // Until the table is full, g.players is a shuffled deck indexed by card,
+    // never by seat. Publish occupied positions only, without owner or order.
+    if (this.#phase === 'draw' && command.type === 'pick') {
+      const card = command.card;
+      if (!Number.isInteger(card) || card < 0 || card >= g.players.length)
+        throw new Error('เลือกไพ่ที่วางอยู่บนโต๊ะ');
+      if (Array.from(pending.values()).includes(card))
+        throw new Error('มีคนหยิบไพ่ใบนี้แล้ว เลือกใบอื่นได้เลย');
+      pending.set(seat, card);
+      if (pending.size === g.players.length) {
+        const deck = g.players;
+        g.players = deck.map((_, i) => deck[pending.get(i)]);
+        this.#move('deal');
+      }
+      return;
+    }
 
     // Until the last required answer, change only the private inbox.
     if (this.#phase === 'deal' && command.type === 'ack') {

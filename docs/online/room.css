@@ -1,0 +1,367 @@
+.stats {
+  white-space: nowrap;
+}
+.stats span:first-child,
+.factions span:first-child,
+.roleOption em {
+  color: #9ce7d9;
+}
+.stats span:last-child,
+.factions span:last-child,
+.evil em {
+  color: #ffb39e;
+}
+#room {
+  max-width: 1060px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);
+  align-items: center;
+  grid-template-areas: 'invite setup' 'guests setup' 'go setup';
+  gap: 20px clamp(32px, 5vw, 78px);
+  padding: 88px 28px 48px;
+}
+#roomInfo {
+  grid-area: invite;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(18px, 3vw, 36px);
+  text-align: center;
+  align-self: end;
+}
+#roomSetup {
+  grid-area: setup;
+}
+#guestList {
+  grid-area: guests;
+  padding: 16px 20px;
+}
+#guestList .guest {
+  padding: 6px 0;
+}
+#guestList .guest .ward-face {
+  font-size: 35px;
+}
+#roomAction {
+  grid-area: go;
+  text-align: center;
+  align-self: start;
+}
+#roomAction p {
+  margin: 0 auto 10px;
+}
+#qrExpand {
+  width: clamp(105px, 12vw, 143px);
+  aspect-ratio: 1;
+  outline: 1px solid var(--gold);
+  outline-offset: 4px;
+  border-radius: 5px;
+  background: white;
+  overflow: hidden;
+}
+#qrExpand svg {
+  width: 100%;
+  height: 100%;
+  shape-rendering: crispEdges;
+}
+#copy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 6px auto 12px;
+  color: var(--gold);
+}
+#roomCode,
+.invited b {
+  font:
+    500 clamp(28px, 3vw, 40px) / 1.15 Georgia,
+    serif;
+  letter-spacing: 0.07em;
+  color: #ffe4a3;
+}
+.invited {
+  text-align: center;
+}
+.invited b {
+  display: block;
+  margin-top: 6px;
+}
+#invite {
+  font-size: 16px;
+  min-height: 42px;
+  padding: 7px 16px;
+}
+.roomHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.roomHeading h1 {
+  font-size: clamp(24px, 2.5vw, 33px);
+}
+.roomHeading span,
+.extras summary span,
+.roomCaption {
+  color: var(--gold);
+}
+.seatCount {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+  margin: 10px auto;
+}
+.seatCount button {
+  min-height: 44px;
+  font:
+    21px Georgia,
+    serif;
+  border: 1px solid #977949a8;
+  background: #0d213b;
+  border-radius: 5px;
+}
+.seatCount [aria-pressed='true'] {
+  background: linear-gradient(#ffeeb6, #e2ad60);
+  box-shadow:
+    inset 0 0 0 3px #ecc37a,
+    inset 0 0 0 4px #87602b;
+  color: #311904;
+}
+.factions {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  justify-content: center;
+  margin: 12px auto;
+  font-size: 17px;
+}
+.factions i {
+  font-style: normal;
+  color: var(--gold);
+}
+.coreRoles,
+.extras p,
+.roomNote {
+  font-size: 14px;
+  color: var(--soft);
+}
+.coreRoles b {
+  color: var(--ivory);
+}
+.extras {
+  margin: 14px auto 0;
+  padding: 12px 0 0;
+}
+.extras summary {
+  font: 700 20px/1.6 var(--serif);
+}
+.extras summary span {
+  font:
+    500 14px Text,
+    sans-serif;
+  margin-left: 6px;
+}
+.extras p {
+  margin: 4px 0 10px;
+}
+.roleOption {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 13px;
+  cursor: pointer;
+  border-top: 1px solid #d6bc7d33;
+  padding: 10px 3px;
+}
+.roleOption:has(:checked) {
+  background: linear-gradient(90deg, transparent, #31506288, transparent);
+}
+.roleOption em {
+  font-size: 13px;
+  font-style: normal;
+  margin-left: 10px;
+}
+.roleOption small {
+  display: block;
+  line-height: 1.45;
+}
+.roleOption input {
+  width: 21px;
+  height: 21px;
+  accent-color: var(--gold);
+}
+.roleOption:has(:disabled) {
+  opacity: 0.64;
+  cursor: default;
+}
+.miniCard {
+  aspect-ratio: 2/3;
+  filter: drop-shadow(0 3px 6px #0007);
+}
+.roomNote {
+  display: block;
+  margin-top: 9px;
+  color: var(--gold);
+}
+#game[data-phase='draw'] {
+  display: block;
+  max-width: 1180px;
+}
+#drawTable {
+  text-align: center;
+  text-shadow: 0 2px 10px #010918;
+}
+#drawTable .crest {
+  width: clamp(84px, 13svh, 145px);
+}
+#drawTable p {
+  max-width: 56ch;
+  margin: 5px auto 0;
+  text-wrap: balance;
+}
+.drawGrid {
+  --cols: 5;
+  --gap: clamp(8px, 1.7vw, 22px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 26px var(--gap);
+  max-width: 900px;
+  margin: clamp(24px, 5vh, 56px) auto;
+}
+.drawGrid[data-count='6'] {
+  --cols: 6;
+}
+.drawGrid:is([data-count='7'], [data-count='8']) {
+  --cols: 4;
+}
+.drawGrid button {
+  flex: 0 0 calc((100% + var(--gap)) / var(--cols) - var(--gap));
+  max-width: clamp(95px, 16vh, 170px);
+  position: relative;
+  aspect-ratio: 2/3;
+  border: 1px solid #b5864766;
+  border-radius: 8%;
+  background: #08162466;
+}
+.drawGrid button span {
+  display: block;
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 9px 12px #0009);
+  transition:
+    transform 0.3s,
+    opacity 0.3s;
+}
+.drawGrid button b {
+  position: absolute;
+  bottom: -11px;
+  left: 50%;
+  translate: -50%;
+  color: #ffde96;
+  background: #17253b;
+  border: 1px solid #dbaf67;
+  min-width: 27px;
+  line-height: 25px;
+  border-radius: 24px;
+  font-size: 14px;
+}
+#drawTable button:disabled {
+  opacity: 1;
+  filter: none;
+}
+.drawGrid .taken span {
+  opacity: 0.14;
+  transform: scale(0.85);
+}
+.drawGrid .mine b {
+  background: #ffdc97;
+  color: #251508;
+  padding: 0 7px;
+  white-space: nowrap;
+}
+.drawGrid .mine span,
+.drawGrid button:enabled:hover span {
+  transform: translateY(-10px);
+  filter: drop-shadow(0 0 9px #ffd575ab);
+}
+.drawProgress {
+  color: var(--gold);
+  font-size: 17px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .drawGrid button {
+    animation: spread-in 0.48s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(var(--i) * 45ms);
+  }
+  @keyframes spread-in {
+    from {
+      opacity: 0;
+      transform: translateY(50px) scale(0.75) rotate(-12deg);
+    }
+  }
+}
+@media (max-width: 800px) {
+  #room {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'invite' 'setup' 'guests' 'go';
+    max-width: 520px;
+    padding: 72px 21px 35px;
+    gap: 20px;
+  }
+  #guestList {
+    margin: 0;
+    padding: 12px;
+  }
+  #guestList h2 {
+    font-size: 20px;
+  }
+  #roomInfo {
+    gap: 20px;
+  }
+  #roomSetup {
+    border-top: 1px solid var(--line);
+    padding-top: 10px;
+  }
+  #qrExpand {
+    width: clamp(94px, 30vw, 134px);
+  }
+  .roleOption {
+    grid-template-columns: 39px minmax(0, 1fr) auto;
+    gap: 9px;
+  }
+  #game[data-phase='draw'] {
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 620px) and (orientation: portrait) {
+  .drawGrid,
+  .drawGrid[data-count='6'] {
+    --cols: 3;
+    max-width: 365px;
+  }
+  .drawGrid:is([data-count='7'], [data-count='8'], [data-count='10'], [data-count='9']) {
+    --cols: 4;
+  }
+  #drawTable h1 {
+    font-size: 25px;
+  }
+  #drawTable p {
+    font-size: 14px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #drawTable .crest {
+    display: none;
+  }
+  .drawGrid {
+    margin: 20px auto;
+  }
+  .drawGrid button {
+    max-width: 90px;
+  }
+  #drawTable h1 {
+    font-size: 24px;
+  }
+}

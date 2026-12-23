@@ -25,6 +25,18 @@ function clean(text, max) {
     .replace(/\s+/gu, ' ');
   return [...value].length <= max ? value : '';
 }
+function validCapacity(capacity) {
+  expect(Number.isInteger(capacity) && capacity >= 5 && capacity <= 10, 'เลือกจำนวนผู้เล่น 5–10 คน');
+  return capacity;
+}
+function playerName(text) {
+  const name = clean(
+    typeof text === 'string' ? text.replace(/[\p{Default_Ignorable_Code_Point}\u2800]/gu, '') : '',
+    14,
+  );
+  expect(/[\p{L}\p{N}\p{S}\p{P}]/u.test(name), 'ใส่ชื่อผู้เล่น 1–14 ตัวอักษร');
+  return name;
+}
 const online = (player, now) => !player.departed && now - player.last < 30000;
 
 class Rooms {
@@ -34,24 +46,24 @@ class Rooms {
     this.db = new DatabaseSync(path);
     // No private game data, credentials, chat or player names in persistent storage.
     this.db.exec(
-      'CREATE TABLE IF NOT EXISTS profiles(id TEXT PRIMARY KEY, games INTEGER DEFAULT 0, wins INTEGER DEFAULT 0, avatar INTEGER DEFAULT 0, tint INTEGER DEFAULT 0)',
+      'CREATE TABLE IF NOT EXISTS profiles(id TEXT PRIMARY KEY, games INTEGER DEFAULT 0, wins INTEGER DEFAULT 0, avatar INTEGER DEFAULT 0)',
     );
-    this.find = this.db.prepare('SELECT games,wins,avatar,tint FROM profiles WHERE id=?');
+    this.find = this.db.prepare('SELECT games,wins,avatar FROM profiles WHERE id=?');
     this.register = this.db.prepare('INSERT OR IGNORE INTO profiles(id) VALUES(?)');
-    this.dress = this.db.prepare('UPDATE profiles SET avatar=?,tint=? WHERE id=?');
+    this.dress = this.db.prepare('UPDATE profiles SET avatar=? WHERE id=?');
     this.award = this.db.prepare('UPDATE profiles SET games=games+1,wins=wins+? WHERE id=?');
   }
   close() {
     this.db.close();
   }
   profile(id) {
-    return this.find.get(id) || { games: 0, wins: 0, avatar: 0, tint: 0 };
+    return this.find.get(id) || { games: 0, wins: 0, avatar: 0 };
   }
   sweep() {
     const now = this.now();
     for (const [key, room] of this.rooms) if (now - room.last >= 2 * 60 * 60 * 1000) this.rooms.delete(key);
   }
-  create() {
+  create(capacity = 5) {
     expect(this.rooms.size < 500, 'ห้องเต็มชั่วคราว กรุณาลองอีกครั้ง');
     let code;
     do {
@@ -59,6 +71,7 @@ class Rooms {
     } while (this.rooms.has(code));
     const room = {
       code,
+      capacity: validCapacity(capacity),
       players: [],
       chat: [],
       host: null,
@@ -76,13 +89,13 @@ class Rooms {
     const me = player ? room.players.indexOf(player) : null;
     const state = {
       code: room.code,
+      capacity: room.capacity,
       epoch: room.epoch,
       me,
       host: room.players.indexOf(room.host),
       players: room.players.map((p) => ({
         name: p.name,
         avatar: p.avatar,
-        tint: p.tint,
         ready: p.ready,
         online: online(p, now),
       })),
@@ -106,10 +119,6 @@ class Rooms {
     }
     if (player === room.host) room.host = null;
     this.handover(room);
-    if (room.extras.filter(R.enemy).length >= R.counts(Math.max(5, room.players.length)).bad) {
-      room.extras = [];
-      for (const p of room.players) p.ready = false;
-    }
   }
   reward(room, game) {
     const knightsWon = game.outcome === 'escaped';
@@ -126,16 +135,15 @@ class Rooms {
     const now = this.now();
     if (route === 'profile') return { profile: this.profile(id) };
     if (route === 'equip') {
-      expect(Collection.available(this.profile(id), body.avatar, body.tint), 'ยังไม่ปลดล็อกชุดนี้');
+      expect(Collection.available(this.profile(id), body.avatar), 'ยังไม่ปลดล็อกตัวละครนี้');
       this.register.run(id);
-      this.dress.run(body.avatar, body.tint, id);
+      this.dress.run(body.avatar, id);
       return { profile: this.profile(id) };
     }
     let room = this.rooms.get(body.code);
     if (route === 'join' || route === 'create') {
-      const name = clean(body.name, 14);
-      expect(name, 'ใส่ชื่อผู้เล่น 1–14 ตัวอักษร');
-      if (route === 'create') room = this.create();
+      const name = playerName(body.name);
+      if (route === 'create') room = this.create(body.capacity);
       expect(room, 'ไม่พบห้อง ตรวจรหัสอีกครั้ง', 404);
       const existing = room.players.find((p) => p.id === id);
       if (existing) {
@@ -148,19 +156,18 @@ class Rooms {
         return { ...this.reply(room, existing), ticket: existing.ticket };
       }
       expect(!room.match, 'เกมเริ่มแล้ว สามารถเข้าดูผ่านโหมดมอนิเตอร์');
-      expect(room.players.length < 10, 'ห้องนี้มีผู้เล่นครบแล้ว');
+      expect(room.players.length < room.capacity, 'ห้องนี้มีผู้เล่นครบแล้ว');
       expect(
         !room.players.some((p) => p.name.toLowerCase() === name.toLowerCase()),
         'มีผู้เล่นใช้ชื่อนี้แล้ว',
       );
       this.register.run(id);
-      const { avatar, tint } = this.profile(id);
+      const { avatar } = this.profile(id);
       const player = {
         id,
         name,
         ticket: randomId(),
         avatar,
-        tint,
         ready: false,
         last: now,
         recent: new Set(),
@@ -218,16 +225,30 @@ class Rooms {
         this.remove(room, target);
         break;
       }
+      case 'capacity': {
+        expect(host && !room.match, 'เฉพาะเจ้าของห้องที่กำหนดจำนวนผู้เล่นก่อนเริ่มเกมได้');
+        const capacity = validCapacity(body.capacity);
+        expect(capacity >= room.players.length, 'จำนวนที่นั่งต้องไม่น้อยกว่าผู้เล่นที่อยู่ในห้อง');
+        expect(
+          room.extras.filter(R.enemy).length < R.counts(capacity).bad,
+          'ลดจำนวนบทพิเศษฝ่ายโจรก่อนลดจำนวนผู้เล่น',
+        );
+        if (room.capacity !== capacity) {
+          room.capacity = capacity;
+          for (const p of room.players) p.ready = false;
+        }
+        break;
+      }
       case 'extras': {
         const roles = body.extras;
         expect(host && !room.match, 'เฉพาะเจ้าของห้องที่ตั้งบทบาทได้');
-        const cap = R.counts(Math.max(5, room.players.length)).bad - 1;
+        const cap = R.counts(room.capacity).bad - 1;
         expect(
           Array.isArray(roles) &&
             new Set(roles).size === roles.length &&
             roles.every((r) => R.optional.includes(r)) &&
             roles.filter(R.enemy).length <= cap,
-          'จำนวนบทบาทเสริมเกินที่นั่ง',
+          'จำนวนบทพิเศษเกินที่นั่งของฝ่ายโจร',
         );
         room.extras = roles.slice();
         for (const p of room.players) p.ready = false;
@@ -235,7 +256,7 @@ class Rooms {
       }
       case 'start':
         expect(host && !room.match, 'เฉพาะเจ้าของห้องที่เริ่มเกมได้');
-        expect(room.players.length >= 5, 'รอผู้เล่นให้ครบอย่างน้อย 5 คน');
+        expect(room.players.length === room.capacity, 'รอผู้เล่นให้ครบ ' + room.capacity + ' คน');
         expect(
           room.players.every((p) => (p === player || p.ready) && online(p, now)),
           'รอให้ทุกคนออนไลน์และพร้อม',

@@ -67,29 +67,92 @@ for (const extras of [
 ])
   assert.throws(() => new Match(5, extras), /[ก-๙]/);
 
-function deal(n, extras = []) {
+function draw(n, extras = []) {
   const m = new Match(n, extras);
+  const start = publicView(m);
+  assert.equal(start.phase, 'draw');
+  assert.equal(start.step, 1);
+  assert.deepEqual(start.taken, []);
+  assert.equal(JSON.stringify(m), '{}');
+  assert.deepEqual(Object.keys(start).sort(), [
+    'history',
+    'leader',
+    'missions',
+    'outcome',
+    'phase',
+    'plan',
+    'rejections',
+    'requiredSize',
+    'step',
+    'taken',
+    'team',
+  ]);
+  for (const i of seats(n)) assert.deepEqual(m.view(i), { ...start, private: { pick: null } });
+  for (const card of [undefined, '0', true, -1, n, NaN, 1.5, [], null])
+    reject(m, 0, { type: 'pick', card, step: 1 });
+  reject(m, 0, { type: 'pick', card: 0, step: 2 });
+  reject(m, 0, { type: 'ack', step: 1 });
+  reject(m, n, { type: 'pick', card: 0, step: 1 });
+  const picks = seats(n).reverse();
+  for (const i of seats(n)) {
+    send(m, i, 'pick', { card: picks[i] });
+    if (i === n - 1) break;
+    const expected = { ...start, taken: picks.slice(0, i + 1).reverse() };
+    assert.deepEqual(publicView(m), expected);
+    for (const j of seats(n))
+      assert.deepEqual(m.view(j), { ...expected, private: { pick: j <= i ? picks[j] : null } });
+    reject(m, i, { type: 'pick', card: picks[i + 1], step: 1 });
+    reject(m, i + 1, { type: 'pick', card: picks[i], step: 1 });
+    assert.deepEqual(m.view(i + 1).private, { pick: null });
+  }
+  assert.equal(publicView(m).phase, 'deal');
+  assert.equal(publicView(m).step, 2);
+  reject(m, 0, { type: 'pick', card: 0, step: 1 });
+  reject(m, 0, { type: 'pick', card: 0, step: 2 });
+  reject(m, 0, { type: 'ack', step: 1 });
+  return m;
+}
+
+// Verify that the selected position determines the role, not the seat or pick order.
+{
+  const create = R.create;
+  let deck;
+  R.create = (...args) => {
+    const g = create(...args);
+    deck = g.players.slice();
+    return g;
+  };
+  try {
+    const m = draw(10, R.optional);
+    assert.deepEqual(rolesOf(m, 10), deck.reverse());
+  } finally {
+    R.create = create;
+  }
+}
+
+function deal(n, extras = []) {
+  const m = draw(n, extras);
   const roles = rolesOf(m, n);
   assert.deepEqual([...roles].sort(), R.deck(n, extras).sort());
   assert.equal(JSON.stringify(m), '{}');
   assert.equal(publicView(m).phase, 'deal');
-  assert.equal(publicView(m).step, 1);
+  assert.equal(publicView(m).step, 2);
   assert.equal(publicView(m).leader, 0);
   perspective(m, roles);
   for (const i of [false, '0', -1, 1.5, n]) assert.throws(() => m.view(i), /[ก-๙]/);
-  for (const i of [null, undefined, '0', -1, 1.5, n]) reject(m, i, { type: 'ack', step: 1 });
+  for (const i of [null, undefined, '0', -1, 1.5, n]) reject(m, i, { type: 'ack', step: 2 });
   for (const cmd of [
     null,
     {},
     [],
-    { type: 'ack', step: '1' },
+    { type: 'ack', step: '2' },
     { type: 'ack' },
-    { type: 'vote', step: 1, yes: true },
+    { type: 'vote', step: 2, yes: true },
   ])
     reject(m, 0, cmd);
   for (const i of seats(n - 1)) partial(m, i, 'ack', {}, n);
   send(m, n - 1, 'ack');
-  reject(m, 0, { type: 'ack', step: 1 });
+  reject(m, 0, { type: 'ack', step: 2 });
   perspective(m, roles);
   return { m, roles };
 }
@@ -107,7 +170,7 @@ function ballot(m, votes) {
   const { history, team, leader, step } = publicView(m);
   reject(m, 0, { type: 'vote', step, yes: 'true' });
   // A delayed ballot from the first team must never bind to a later team.
-  if (history.length) reject(m, 0, { type: 'vote', step: 3, yes: false });
+  if (history.length) reject(m, 0, { type: 'vote', step: 4, yes: false });
   reject(m, null, { type: 'vote', step, yes: true });
   for (const i of seats(votes.length - 1)) partial(m, i, 'vote', { yes: votes[i] }, votes.length);
   send(m, votes.length - 1, 'vote', { yes: votes.at(-1) });
@@ -166,7 +229,7 @@ for (let n = 5; n <= 10; n++) {
   const everyone = seats(n);
   const { m, roles } = deal(n, extras);
   const team = everyone.slice(1, 1 + publicView(m).requiredSize);
-  const proposal = { type: 'propose', step: 2, team };
+  const proposal = { type: 'propose', step: 3, team };
   reject(m, 1, { ...proposal, seat: 0 });
   for (const invalid of [
     null,
@@ -235,5 +298,5 @@ for (let n = 5; n <= 10; n++) {
   assert.equal(publicView(loss.m).mark, null);
 }
 console.log(
-  'Online matches OK: 5–10 players, private clues, monitor and rejoin, permissions, hidden submissions, four endings',
+  'Online matches OK: 5–10 players, hidden draws, private clues, monitor and rejoin, permissions, hidden submissions, four endings',
 );

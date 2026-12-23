@@ -15,16 +15,16 @@ def check(browser, mobile, sizes):
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.set_default_timeout(5000)
     page.route('**/*', lambda r: r.fulfill(path=source) if r.request.url == url else r.abort())
-    page.goto(url, timeout=30000)
+    page.goto(url, timeout=60000)
     tap = page.tap if mobile else page.click
     press = page.touchscreen.tap if mobile else page.mouse.click
 
     for count in range(5, 11):
         if count > 5:
-            tap('#settings')
+            tap('#exitPractice')
             tap('#restart')
             tap(f'[data-count-choice="{count}"]')
-        for selector, phase in [('.pile', 'flip'), ('#mycard', 'role'), ('#next', 'nominate')]:
+        for selector, phase in [('#next', 'deal'), ('[data-pick="1"]', 'flip'), ('#mycard', 'role'), ('#next', 'nominate')]:
             tap(selector)
             page.wait_for_function('p => game.phase === p && !busy', arg=phase)
         assert page.locator('.seat').count() == count
