@@ -86,13 +86,16 @@ window.Seating = (() => {
     };
     end(true);
     const back =
+      n === 5 ? ['lea', 'aurelia', 'vesper'] :
+      n === 10 ? ['lea', 'rowan', 'aurelia', 'vesper', 'oren', 'lea'] :
       n % 2 ? ['lea', 'rowan', 'aurelia', 'vesper', 'oren'] : ['lea', 'rowan', 'aurelia', 'vesper'];
     back.forEach((key, i) => {
       const five = back.length === 5;
       const offset = i - (back.length - 1) / 2;
-      const x = 50 + offset * (five ? 14.3 : 17.9);
+      const x = 50 + offset * (n === 10 ? 12.1 : five ? 14.3 : n === 5 ? 24 : 17.9);
       const base = 43 + 5.5 * ((x - 50) / 30) ** 2;
-      place(key, x, base, five ? 17 : 19.3, [50 + offset * (five ? 13.55 : 16.8), base + 4.3]);
+      place(key, x, base, n === 10 ? 15.5 : five ? 17 : 19.3,
+        [50 + offset * (n === 10 ? 11.7 : five ? 13.55 : n === 5 ? 23 : 16.8), base + 4.3]);
     });
     end(false);
     if (crowded) {
@@ -136,5 +139,5 @@ window.Seating = (() => {
       actors: [],
     };
   }
-  return { layout };
+  return { layout, layered };
 })();

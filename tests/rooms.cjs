@@ -115,19 +115,24 @@ test('HTTP snapshots isolate five players, the monitor and a reconnected player'
   await send(4, 'pick', { step: 1, card: 3 });
   const publicState = await watch();
   assert.equal(publicState.game.phase, 'deal');
+  const seats = await Promise.all(clients.map(async (_, i) => (await sync(i)).state.me));
+  assert.deepEqual([...seats].sort(), [0, 1, 2, 3, 4]);
+  assert.notEqual(seats[0], 0);
+  const clientAt = (seat) => seats.indexOf(seat);
   const roles = await Promise.all(
     clients.map(async (_, i) => {
       const { state } = await sync(i);
       const { private: own, ...common } = state.game;
       assert.deepEqual(common, publicState.game);
-      assert.equal(state.me, i);
+      assert.equal(state.me, seats[i]);
       return own.role;
     }),
   );
+  const rolesBySeat = seats.map((_, seat) => roles[clientAt(seat)]);
   for (let i = 0; i < 5; i++) {
     assert.deepEqual((await sync(i)).state.game.private, {
       role: roles[i],
-      ...known(roles, i),
+      ...known(rolesBySeat, seats[i]),
       submitted: false,
     });
   }
@@ -139,8 +144,10 @@ test('HTTP snapshots isolate five players, the monitor and a reconnected player'
   await post('join', { code, name: host.name }, { cookie: guest.cookie }, 400);
   assert.deepEqual((await post('watch', { code }, host)).state, publicState);
   for (let i = 0; i < 5; i++) await send(i, 'ack', { step: 2 });
-  await send(1, 'propose', { step: 3, seat: 0, team: [0, 1] }, 409);
-  await send(0, 'propose', { step: 3, team: [0, 1] });
+  const leaderClient = clientAt(0);
+  const wrongClient = (leaderClient + 1) % 5;
+  await send(wrongClient, 'propose', { step: 3, seat: 0, team: [0, 1] }, 409);
+  await send(leaderClient, 'propose', { step: 3, team: [0, 1] });
   const voting = await watch();
   await send(1, 'vote', { step: 4, yes: false });
   assert.deepEqual(await watch(), voting);
@@ -157,11 +164,12 @@ test('HTTP snapshots isolate five players, the monitor and a reconnected player'
   await send(1, 'vote', { step: 4, yes: true }, 409);
   for (const i of [0, 2, 3, 4]) await send(i, 'vote', { step: 4, yes: true });
   const ritual = await watch();
-  assert.deepEqual(ritual.game.history[0].votes, [true, false, true, true, true]);
-  await send(2, 'card', { step: 5, seat: 1, card: 'bless' }, 409);
-  await send(1, 'card', { step: 5, card: 'bless' });
+  assert.equal(ritual.game.history[0].votes.filter(Boolean).length,4);
+  const outsider = clientAt(2);
+  await send(outsider, 'card', { step: 5, seat: 1, card: 'bless' }, 409);
+  await send(clientAt(1), 'card', { step: 5, card: 'bless' });
   assert.deepEqual(await watch(), ritual);
-  await send(0, 'card', { step: 5, card: 'bless' });
+  await send(clientAt(0), 'card', { step: 5, card: 'bless' });
   assert.deepEqual((await watch()).game.missions, [{ team: [0, 1], leader: 0, success: true, curses: 0 }]);
 });
 
@@ -310,6 +318,7 @@ test('Finishing once grants persistent unlocks, rejoining before reset preserves
   assert.equal(call(0, 'profile').profile.games, 0);
   const { epoch } = start();
   assert.notEqual(epoch, first.epoch);
+  assert.notEqual(call(0, 'sync').state.me, 0);
   assert.throws(() => act(0, 'ack', { epoch: first.epoch }), { status: 409 });
   for (let i = 0; i < 5; i++) act(i, 'pick', { card: 4 - i });
   for (let i = 0; i < 5; i++) act(i, 'ack');
@@ -317,19 +326,20 @@ test('Finishing once grants persistent unlocks, rejoining before reset preserves
   for (let mission = 0; mission < 3; mission++) {
     const { leader, requiredSize } = watch().game;
     const team = players.map((_, i) => i).slice(0, requiredSize);
-    act(leader, 'propose', { team });
+    const leaderClient = players.findIndex((_, i) => call(i, 'sync').state.me === leader);
+    act(leaderClient, 'propose', { team });
     for (let i = 0; i < 5; i++) act(i, 'vote', { yes: true });
-    team.forEach((i) => act(i, 'card', { card: 'bless' }));
+    team.forEach((seat) => act(players.findIndex((_, i) => call(i, 'sync').state.me === seat), 'card', { card: 'bless' }));
   }
   const pending = watch().game;
   assert.equal(pending.phase, 'mark');
   assert.equal(call(0, 'profile').profile.games, 0);
   const assassin = roles.indexOf('assassin');
-  const guess = { requestId: randomUUID(), step: pending.step, target: roles.indexOf('mage') };
+  const guess = { requestId: randomUUID(), step: pending.step, target: call(roles.indexOf('mage'), 'sync').state.me };
   act(assassin, 'guess', guess);
   act(assassin, 'guess', guess);
   assert.throws(() => act(assassin, 'guess', { target: guess.target }));
-  assert.deepEqual(watch().game.roles, roles);
+  assert.deepEqual(watch().game.roles, watch().players.map((p) => roles[+p.name.slice(5)]));
   assert.equal(watch().game.outcome, 'assassination');
   for (const [i, role] of roles.entries()) {
     const { profile } = call(i, 'profile');
@@ -338,14 +348,11 @@ test('Finishing once grants persistent unlocks, rejoining before reset preserves
     assert.equal(equip(i, 1).profile.avatar, 1);
   }
   act(3, 'leave');
-  assert.equal(join(3).me, 3);
+  assert.equal(join(3).me, watch().players.findIndex(p=>p.name==='Seat 3'));
   act(4, 'leave');
   act(0, 'reset');
   assert.equal(watch().game, null);
-  assert.deepEqual(
-    watch().players.map((p) => p.name),
-    ['Seat 0', 'Seat 1', 'Seat 2', 'Seat 3'],
-  );
+  assert.deepEqual(new Set(watch().players.map((p) => p.name)), new Set(['Seat 0', 'Seat 1', 'Seat 2', 'Seat 3']));
   assert.equal(call(3, 'sync').profile.games, 1);
   // Profiles survive a process restart. Live rooms and match data are ephemeral.
   restart();

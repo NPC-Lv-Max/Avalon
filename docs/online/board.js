@@ -18,11 +18,13 @@ window.Board = (() => {
     node.style.top = y + '%';
   }
 
-  function scenery(frame, layout) {
+  function scenery(frame, layout, players) {
     if (!layout.actors.length) return [];
-    const cast = layout.actors.map(({ sheet, style, key }) => {
-      const actor = element(frame, 'bt-actor bt-' + sheet + ' bt-' + key);
+    const cast = layout.actors.map(({ style, key }, i) => {
+      const actor = element(frame, 'bt-actor bt-painted ward-id-' + players[i].avatar + ' bt-' + key);
       actor.style.cssText = style;
+      actor.style.removeProperty('background-size');
+      actor.style.removeProperty('background-position');
       return actor;
     });
     element(frame, 'bt-table');
@@ -44,7 +46,7 @@ window.Board = (() => {
     place(seat, [x, y]);
     if (isYou) seat.classList.add('bt-you');
     if (layout.actors[index]?.flank) seat.classList.add('bt-upper');
-    if (layout.names.length === 10 && (index === 0 || index >= 5))
+    if (layout.names.length === 10 && (index === 0 || index >= 7))
       seat.classList.add(x < 50 ? 'bt-left' : 'bt-right');
     // The head and the physical token belong to the same focusable control.
     const hit = element(seat, 'bt-hit', 'span');
@@ -124,7 +126,7 @@ window.Board = (() => {
     const canChoose = phase === 'nominate' && leader === me && Number.isInteger(me);
     const selected = canChoose ? draft : phase === 'vote' ? team : [];
     // Preserve focus, captured pointers and animations on chat/presence updates.
-    const key = JSON.stringify([phase, game.step, leader, me, mark, players.map((p) => p.name)]);
+    const key = JSON.stringify([phase, game.step, leader, me, mark, players.map((p) => [p.name,p.avatar])]);
     let scene = scenes.get(root);
     if (scene?.key === key && root.contains(scene.frame)) {
       scene.toggle = toggle;
@@ -141,8 +143,8 @@ window.Board = (() => {
       element(frame, 'bt-cup').innerHTML = Relics.cup;
       return;
     }
-    const layout = Seating.layout(players.length);
-    scene.cast = scenery(frame, layout);
+    const layout = Seating.layered(players.length);
+    scene.cast = scenery(frame, layout, players);
     if (phase === 'mark' || (phase === 'finish' && Number.isInteger(mark))) {
       const blade = element(frame, 'bt-blade');
       blade.innerHTML = Relics.sword;

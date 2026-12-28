@@ -112,9 +112,11 @@ def play(browser):
     monitor.click('#close')
     command(players[0], '#begin', 'start')
     phase('draw')
+    seats = []
     for i, page in enumerate(players):
         assert not page.locator('#role, #showRole').count()
         state = command(page, f'[data-pick="{4-i}"]', 'pick')
+        seats.append(state['me'])
         if i<4:
             assert state['game']['private']=={'pick':4-i}
         if i==0:
@@ -122,18 +124,20 @@ def play(browser):
             expect(page.locator('.mine')).to_have_count(1)
             assert not page.locator('[data-pick]:enabled').count()
     phase('deal')
+    assert sorted(seats) == list(range(5)) and seats[0] != 0
+    by_seat = {seat: players[i] for i, seat in enumerate(seats)}
 
     roles = []
     for i, page in enumerate(players):
         page.click('#showRole')
         state = command(page, 'dialog #ack', 'ack')
-        assert state['me'] == i and 'roles' not in state['game']
+        assert state['me'] == seats[i] and 'roles' not in state['game']
         roles.append(state['game']['private']['role'])
     assert sorted(roles) == ['assassin', 'knight', 'knight', 'mage', 'shadow']
 
     for number, size in enumerate([2, 3, 2]):
         phase('nominate')
-        leader = players[number]
+        leader = by_seat[number]
         for seat in range(size):
             leader.click(f'button.bt-seat[data-seat="{seat}"]')
         command(leader, '#propose', 'propose')
@@ -151,7 +155,7 @@ def play(browser):
                 expect(page.locator('#game')).to_have_attribute('data-phase', 'vote')
                 restored = page.wait_for_event('response', predicate=lambda r: r.url.endswith('/api/sync'))
                 after = restored.json()['state']
-                assert after['me'] == 0 and after['game']['private'] == before
+                assert after['me'] == seats[0] and after['game']['private'] == before
                 assert after['game']['history'] == []
         phase('ritual')
         if number == 0:
@@ -160,11 +164,13 @@ def play(browser):
             monitor.click('#close')
         for i, page in enumerate(players):
             assert not page.locator('#bless, #curse').count()
-            assert page.locator('#offer').count() == int(i < size)
-        for i, page in enumerate(players[:size]):
+            assert page.locator('#offer').count() == int(seats[i] < size)
+        for seat in range(size):
+            page = by_seat[seat]
+            i = players.index(page)
             page.click('#offer')
             assert page.locator('#curse').count() == int(roles[i] in ('shadow', 'assassin'))
-            if number == i == 0:
+            if number == 0 and i == 0:
                 page.evaluate("window.dispatchEvent(new Event('pagehide'))")
                 assert not page.locator('#bless, #curse').count()
                 page.click('#offer')
@@ -177,16 +183,17 @@ def play(browser):
         if roles[i] != 'assassin':
             assert not page.locator('[data-target]:visible, #guess:visible').count()
     assassin = players[roles.index('assassin')]
-    assassin.click(f'button[data-target="{roles.index("mage")}"]')
+    assassin.click(f'button[data-target="{seats[roles.index("mage")]}"]')
     result = command(assassin, '#guess', 'guess')['game']
-    assert result['outcome'] == 'assassination' and result['roles'] == roles
+    assert result['outcome'] == 'assassination'
+    assert result['roles'] == [roles[seats.index(seat)] for seat in range(5)]
     phase('finish')
     inspect_public(replies)
     for page in players:
         assert not page.locator('dialog[open]').count()
         expect(page.locator('.reward')).to_contain_text('บราม')
     assert not monitor.locator('.reward').count()
-    command(players[0], '#reset', 'reset')
+    command(players[1], '#returnRoom', 'return')
     expect(players[0].locator('#roomCode')).to_have_text(code)
     players[0].click('#leave')
     command(players[0], '#confirmLeave', 'leave')

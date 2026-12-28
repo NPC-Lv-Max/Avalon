@@ -142,6 +142,7 @@
     if (session) timer = setTimeout(poll, ms);
   }
   function detach(message) {
+    ResultMedals.clear();
     clearTimeout(timer);
     serial++;
     saveSession(null);
@@ -834,12 +835,12 @@
               ? primary('reset', 'กลับห้องรอ')
               : monitor()
                 ? ''
-                : secondary('returnLobby', 'กลับท้องพระโรง')),
+              : secondary('returnRoom', 'กลับห้องรอ')),
           monitor() ? 'จบเกม' : won ? 'คุณชนะ' : 'คุณแพ้',
         );
         if (!monitor()) showUnlocks(won);
         on('#reset', () => command('reset'));
-        on('#returnLobby', () => command('leave'));
+        on('#returnRoom', () => command('return'));
         on('#reveal', () =>
           pop(
             'เฉลยบทบาท',
@@ -864,7 +865,9 @@
     const next = state.game ? 'game' : 'room';
     const switched = page !== next || old?.epoch !== state.epoch;
     const moved = switched || old?.game?.step !== state.game?.step;
+    const medal = !switched && moved && next === 'game' && ResultMedals.latest(old.game, state.game);
     if (switched) {
+      ResultMedals.clear();
       navigate(next);
       roomNav();
     }
@@ -873,7 +876,10 @@
       draft = [];
       target = null;
       if (modal.open && modal.dataset.kind !== 'chat') close();
-      if (next === 'game')
+      if (medal) {
+        ResultMedals.show(medal);
+        SFX.play(medal.sound, 0.75);
+      } else if (next === 'game')
         SFX.play(
           { draw: 'deal', deal: 'magic', ritual: 'magic', vote: 'coin', mark: 'sword', finish: 'success' }[
             state.game.phase

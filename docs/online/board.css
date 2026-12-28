@@ -33,12 +33,21 @@
 .board-host .bt-frame[data-count='5'] {
   --label-width: 18cqw;
   --token-size: clamp(25px, 7.3cqw, 68px);
-  background-image: url('../art/council/5.png');
+  background-image: url('../art/council/layers/terrace.png');
 }
 .board-host .bt-frame[data-count='10'] {
   --label-width: 10cqw;
-  background-image: url('../art/council/10.png');
+  background-image: url('../art/council/layers/terrace.png');
 }
+.board-host .bt-painted {
+  background-image: var(--painting);
+  background-position: var(--page) top;
+  background-size: 300% auto;
+  border-radius: 46% 46% 12% 12%;
+  -webkit-mask-image: radial-gradient(ellipse 60% 80% at 50% 48%, #000 64%, transparent 100%);
+  mask-image: radial-gradient(ellipse 60% 80% at 50% 48%, #000 64%, transparent 100%);
+}
+.board-host .bt-painted.ward-id-12 {background-size:100% auto}
 .board-host .bt-actor {
   position: absolute;
   background-repeat: no-repeat;
@@ -51,7 +60,7 @@
 .board-host .bt-chairs {
   background-image: url('../art/council/layers/chairs.png');
 }
-.board-host .bt-frame:is([data-count='6'], [data-count='7']) .bt-chairs,
+.board-host .bt-frame:is([data-count='5'], [data-count='6'], [data-count='7']) :is(.bt-eldan,.bt-ira),
 .board-host .bt-neva,
 .board-host .bt-bram {
   z-index: 2;

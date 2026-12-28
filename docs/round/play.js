@@ -452,6 +452,7 @@ function intro(n = names?.length || 5) {
   arrange(n);
   // A preview only. Shuffle once when the player starts, never while editing the table.
   game = {players:Array(n).fill(null), plan:R.planFor(n), team:[], missions:[], history:[], rejections:0, leader:0, mark:null};
+  ResultMedals.clear();
   phase('intro', 0);
   $('#seal')?.remove();
   stage.className = '';
@@ -723,6 +724,7 @@ async function castVote(kind, hit) {
   const stop = game.outcome === 'deadlock';
   const next = (game.leader + 1) % names.length;
   phase('verdict', 2);
+  ResultMedals.show(ResultMedals.ballot(game.history.at(-1)), speed);
   SFX.play(pass ? 'magic' : 'fail', 0.58);
   update(
     pass
@@ -945,6 +947,7 @@ function results() {
   const result = R.resolve(game, game.cards);
   stage.classList.add(result.success ? 'success' : 'fail');
   paintSeal(result.success);
+  ResultMedals.show(ResultMedals.quest(result, game.missions.length), speed);
   SFX.play(result.success ? 'success' : 'fail');
   if (game.outcome) return finish();
   if (R.needsMark(game)) return finalGuess();

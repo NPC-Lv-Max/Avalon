@@ -1,0 +1,57 @@
+.resultMedal {
+  --shine: #67f0cd;
+  --cloth: #0d464c;
+  --disc: clamp(68px, min(10vw, 14svh), 116px);
+  position: fixed;
+  z-index: 90;
+  pointer-events: none;
+  user-select: none;
+  width: min(278px, 87vw);
+  translate: -50% -50%;
+  text-align: center;
+  color: #fff0c3;
+  isolation: isolate;
+  filter: drop-shadow(0 6px 9px #05091499);
+}
+.resultMedal:is([data-kind="lost"],[data-kind="no"]) {
+  --shine: #ff9775;
+  --cloth: #722239;
+}
+.medalDisc {
+  position: relative;
+  margin: auto;
+  width: var(--disc);
+  aspect-ratio: 1;
+  z-index: 1;
+  filter: drop-shadow(0 0 8px var(--shine));
+}
+.medalRibbon {
+  position: relative;
+  padding: 13px 12px 10px;
+  margin-top: -7px;
+  background: linear-gradient(#fff3bf, #bd833a 56%, #f3d88d);
+  --shape: polygon(0 0, 100% 0, 95% 50%, 100% 100%, 0 100%, 5% 50%);
+  clip-path: var(--shape);
+  isolation: isolate;
+}
+.medalRibbon::before {
+  content: '';
+  position: absolute;
+  inset: 2px 3px;
+  clip-path: var(--shape);
+  background: linear-gradient(120deg, #091429, var(--cloth) 50%, #091429);
+  z-index: -1;
+}
+.medalRibbon strong {
+  display: block;
+  font: 700 clamp(19px,2vw,25px)/1.45 Ink, serif;
+  text-shadow: 0 2px 4px #040d19;
+}
+.medalRibbon span {
+  font: 500 15px/1.4 Text, sans-serif;
+  color: #fff6df;
+}
+@media (max-width: 620px), (max-height: 480px) {
+  .medalRibbon {padding: 10px 10px 7px}
+  .resultMedal {width: min(248px, 86vw); --disc: 60px}
+}

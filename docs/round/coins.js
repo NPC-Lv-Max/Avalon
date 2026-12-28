@@ -6,6 +6,8 @@
     team: ['#fff5b0', '#e9a838', '#925018'],
     yes: ['#45d2c4', '#087776', '#073943'],
     no: ['#d76864', '#9b2947', '#4d1429'],
+    won: ['#79edd3', '#0b8674', '#063441'],
+    lost: ['#f28253', '#a1273f', '#470f2d'],
     back: ['#e6ad75', '#a46039', '#683820']
   };
   const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
@@ -14,6 +16,14 @@
 
   function emblem(kind, gold) {
     const raised = 'fill="' + gold + '" stroke="#6a310c" stroke-width="1.3" stroke-linejoin="round"';
+    if (kind === 'won' || kind === 'lost') {
+      const cracked = kind === 'lost';
+      return '<path d="M-17 -15H-25Q-25 1 -10 1M17 -15H25Q25 1 10 1" fill="none" stroke="' + gold + '" stroke-width="4"/>' +
+        '<path ' + raised + ' d="M-18 -19H18Q17 0 4 6V14L14 19V22H-14V19L-4 14V6Q-17 0 -18 -19Z"/>' +
+        '<path d="M-15 -15H15M-11 -11Q-9 -3 -5 -2" stroke="#fff6c5" fill="none" stroke-width="2"/>' +
+        (cracked ? '<path d="M5 -20L-3 -10L2 -8L-5 4" fill="none" stroke="#600f28" stroke-width="4"/>' :
+          '<path d="M0 -33L2 -27L8 -25L2 -23L0 -17L-2 -23L-8 -25L-2 -27Z" fill="#fff8ce"/>');
+    }
     if (kind === 'yes') {
       return repeat(8, () => '<path ' + raised + ' d="M-5 -17L0 -30L5 -17Z"/>') +
         '<circle r="15" ' + raised + '/><path d="M-11 -4Q-7 -14 4 -11" fill="none" stroke="#fff9d5" stroke-width="2.6" stroke-linecap="round"/>';

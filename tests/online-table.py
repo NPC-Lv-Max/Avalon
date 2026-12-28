@@ -52,28 +52,50 @@ with sync_playwright() as pw:
     page.click('#ack')
     for i in range(1, 10):
         action(i, 'ack')
-    page.wait_for_selector('button.bt-seat')
+    page.wait_for_selector('.bt-you')
+    seat_to_client = {page.locator('.bt-you').get_attribute('data-seat'): 0}
+    for i, (client, ticket) in enumerate(peers, 1):
+        seat_to_client[str(send(client, 'sync', ticket)['state']['me'])] = i
+    assert set(seat_to_client) == {str(i) for i in range(10)}
+    assert seat_to_client['0'] != 0
+    leader_client = seat_to_client['0']
+    leader_api, leader_ticket = peers[leader_client - 1]
+    leader_page = browser.new_page(viewport={'width': 1366, 'height': 820})
+    leader_page.set_default_timeout(12000)
+    leader_page.context.add_cookies(leader_api.storage_state()['cookies'])
+    leader_page.add_init_script("sessionStorage.setItem('avalon.seat', JSON.stringify({code:'%s',ticket:'%s',watch:false}))" % (code, leader_ticket))
+    leader_page.on('pageerror', lambda err: errors.append(str(err)))
+    leader_page.goto(base)
+    leader_page.wait_for_selector('button.bt-seat')
     for width, height in [(320, 568), (390, 844), (844, 390), (1366, 820)]:
-        page.set_viewport_size(dict(width=width, height=height))
-        page.wait_for_timeout(170)
-        assert page.evaluate('document.documentElement.scrollWidth') == width
-        assert page.locator('.bt-seat').count() == 10
-    page.locator('.bt-purse').drag_to(page.locator('[data-seat="0"]'))
-    expect(page.locator('[data-seat="0"]')).to_have_attribute('aria-pressed', 'true')
+        leader_page.set_viewport_size(dict(width=width, height=height))
+        leader_page.wait_for_timeout(170)
+        assert leader_page.evaluate('document.documentElement.scrollWidth') == width
+        assert leader_page.locator('.bt-seat').count() == 10
+    leader_page.locator('.bt-purse').drag_to(leader_page.locator('[data-seat="0"]'))
+    expect(leader_page.locator('[data-seat="0"]')).to_have_attribute('aria-pressed', 'true')
     for i in (1, 2):
-        page.click(f'.bt-seat[data-seat="{i}"]')
-    page.wait_for_timeout(600)
-    page.click('#propose')
-    page.wait_for_selector('#yes')
+        leader_page.click(f'.bt-seat[data-seat="{i}"]')
+    leader_page.wait_for_timeout(600)
+    leader_page.click('#propose')
+    leader_page.wait_for_selector('#yes')
     page.click('#yes')
     for i in range(1, 10):
         action(i, 'vote', yes=i > 2)
-    page.wait_for_selector('#offer')
-    page.click('#offer')
-    page.click('#bless')
-    expect(page.locator('#turn h1')).to_have_text('ส่งไพ่แล้ว')
-    action(1, 'card', card='bless')
-    result = action(2, 'card', card='bless')
+    leader_page.wait_for_selector('#offer')
+    leader_page.click('#offer')
+    leader_page.click('#bless')
+    expect(leader_page.locator('#turn h1')).to_have_text('ส่งไพ่แล้ว')
+    pending = [seat_to_client[str(seat)] for seat in (1, 2)]
+    result = None
+    for client in pending:
+        if client == 0:
+            page.click('#offer')
+            with page.expect_response('**/api/command') as reply:
+                page.click('#bless')
+            result = reply.value.json()['state']
+        else:
+            result = action(client, 'card', card='bless')
     assert result['game']['missions'][0]['success']
     expect(page.locator('#recap')).to_contain_text('ด่าน 1 · สำเร็จ')
     assert not errors, errors

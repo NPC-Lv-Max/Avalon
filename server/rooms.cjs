@@ -261,6 +261,11 @@ class Rooms {
           room.players.every((p) => (p === player || p.ready) && online(p, now)),
           'รอให้ทุกคนออนไลน์และพร้อม',
         );
+        for (let i = room.players.length - 1; i > 0; i--) {
+          const j = randomInt(i + 1);
+          [room.players[i], room.players[j]] = [room.players[j], room.players[i]];
+        }
+        if (room.players[0] === player) room.players.push(room.players.shift());
         room.match = new Match(room.players.length, room.extras);
         room.epoch = randomId();
         break;
@@ -273,6 +278,14 @@ class Rooms {
         room.players = room.players.filter((p) => !p.departed);
         for (const p of room.players) p.ready = false;
         room.extras = [];
+        break;
+      case 'return':
+        expect(finished, 'กลับห้องรอได้เมื่อจบเกม');
+        room.match = null;
+        room.chat = [];
+        room.epoch = randomId();
+        room.players = room.players.filter((p) => !p.departed);
+        for (const p of room.players) p.ready = false;
         break;
       default: {
         expect(room.match && !finished, 'เกมยังไม่เริ่มหรือจบแล้ว');
