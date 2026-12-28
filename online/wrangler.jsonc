@@ -1,0 +1,11 @@
+{
+  "name": "avalon",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-06-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {"directory":"../docs"},
+  "durable_objects": {"bindings":[{"name":"COUNCIL","class_name":"Council"}]},
+  "migrations": [{"tag":"v1","new_sqlite_classes":["Council"]}]
+}

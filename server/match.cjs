@@ -21,6 +21,17 @@ class Match {
     }
   }
 
+  snapshot() {
+    return [this.#game, this.#phase, this.#step, [...this.#pending]];
+  }
+  static restore([game, phase, step, pending]) {
+    const match = new Match(game.players.length);
+    match.#game = game;
+    match.#phase = phase;
+    match.#step = step;
+    match.#pending = new Map(pending);
+    return match;
+  }
   #checkSeat(seat) {
     if (!Number.isInteger(seat) || seat < 0 || seat >= this.#game.players.length)
       throw new Error('ไม่มีสิทธิ์เล่นในที่นั่งนี้');

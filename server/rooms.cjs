@@ -1,6 +1,6 @@
 'use strict';
 const { randomBytes, randomInt } = require('node:crypto');
-const { DatabaseSync } = require('node:sqlite');
+
 const { Match } = require('./match.cjs');
 const R = require('../docs/round/rules.js');
 const Collection = require('../docs/online/collection.js');
@@ -43,7 +43,7 @@ class Rooms {
   constructor(path = ':memory:', clock = Date.now) {
     this.now = clock;
     this.rooms = new Map();
-    this.db = new DatabaseSync(path);
+    this.db = typeof path === 'string' ? new (require('node:sqlite').DatabaseSync)(path) : path;
     // No private game data, credentials, chat or player names in persistent storage.
     this.db.exec(
       'CREATE TABLE IF NOT EXISTS profiles(id TEXT PRIMARY KEY, games INTEGER DEFAULT 0, wins INTEGER DEFAULT 0, avatar INTEGER DEFAULT 0)',
@@ -122,9 +122,11 @@ class Rooms {
   }
   reward(room, game) {
     const knightsWon = game.outcome === 'escaped';
+    const award = () => room.players.forEach((p, i) => this.award.run(Number(R.enemy(game.roles[i]) !== knightsWon), p.id));
+    if (this.db.transactionSync) return this.db.transactionSync(award);
     this.db.exec('BEGIN');
     try {
-      room.players.forEach((p, i) => this.award.run(Number(R.enemy(game.roles[i]) !== knightsWon), p.id));
+      award();
       this.db.exec('COMMIT');
     } catch (e) {
       this.db.exec('ROLLBACK');
