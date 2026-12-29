@@ -23,25 +23,25 @@
 .ward-id-0,
 .ward-id-1,
 .ward-id-2 {
-  --painting: url('../art/characters/knights.png');
+  --painting: url('../art/characters/knights.webp');
 }
 .ward-id-3,
 .ward-id-4,
 .ward-id-5 {
-  --painting: url('../art/characters/mages.png');
+  --painting: url('../art/characters/mages.webp');
 }
 .ward-id-6,
 .ward-id-7,
 .ward-id-8 {
-  --painting: url('../art/characters/clergy.png');
+  --painting: url('../art/characters/clergy.webp');
 }
 .ward-id-9,
 .ward-id-10,
 .ward-id-11 {
-  --painting: url('../art/characters/royals.png');
+  --painting: url('../art/characters/royals.webp');
 }
 .ward-id-12 {
-  --painting: url('../art/characters/secret.png');
+  --painting: url('../art/characters/secret.webp');
 }
 .ward-id-0 {
   --page: 2.55%;

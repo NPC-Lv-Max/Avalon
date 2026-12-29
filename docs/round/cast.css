@@ -1,0 +1,69 @@
+.bt-actor {
+  --still: url('../art/council/layers/court.webp');
+  --gesture: url('../art/council/layers/pledge.webp');
+  --cells: 300% 300%;
+  --lift: var(--row);
+  position: absolute;
+  aspect-ratio: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 0.45cqw 0.38cqw #280d1444);
+}
+.bt-mirror {
+  transform: scaleX(-1);
+}
+.bt-near {
+  --still: url('../art/council/layers/court-near.webp');
+  --gesture: url('../art/council/layers/pledge-near.webp');
+  z-index: 2;
+}
+.bt-envoy {
+  --still: url('../art/council/layers/envoys.webp');
+  --gesture: var(--still);
+  --cells: 400% 200%;
+  --lift: 100%;
+}
+.bt-envoy.bt-near {
+  --still: url('../art/council/layers/envoys-near.webp');
+}
+.bt-actor::before,
+.bt-actor::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--still) var(--col) var(--row) / var(--cells) no-repeat;
+}
+.bt-actor::after {
+  background-image: var(--gesture);
+  background-position-y: var(--lift);
+  opacity: 0;
+}
+.bt-lit {
+  filter: drop-shadow(0 0 0.65cqw #ffdc85) brightness(1.1);
+}
+.bt-lit::before {opacity: 0}
+.bt-lit::after {opacity: 1}
+
+/* Alternate drawings keep hands, armour and chair in the same scene. */
+@media (prefers-reduced-motion: no-preference) {
+  .bt-actor {
+    transition: filter .25s;
+  }
+  .bt-actor::before,
+  .bt-actor::after {
+    transition: opacity .14s ease-out;
+  }
+  .bt-actor:is(.bt-speaking,.bt-greet):not(.bt-lit)::after {
+    animation: bt-address 1.8s var(--stagger) both;
+  }
+  .bt-actor:is(.bt-speaking,.bt-greet):not(.bt-lit)::before {
+    animation: bt-rest 1.8s var(--stagger) both;
+  }
+  @keyframes bt-address {
+    0%, 100% {opacity: 0}
+    12%, 82% {opacity: 1}
+  }
+  @keyframes bt-rest {
+    0%, 100% {opacity: 1}
+    12%, 82% {opacity: 0}
+  }
+}

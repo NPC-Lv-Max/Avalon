@@ -6,9 +6,11 @@
 <title>Avalon · ภารกิจจอกศักดิ์สิทธิ์</title>
 <link rel="stylesheet" href="table.css">
 <link rel="stylesheet" href="quests.css">
+<link rel="stylesheet" href="cast.css">
 <link rel="stylesheet" href="seating.css">
 <link rel="stylesheet" href="map.css">
 <link rel="stylesheet" href="medals.css">
+<link rel="stylesheet" href="sound.css">
 <body data-phase="intro">
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <defs>
@@ -28,7 +30,7 @@
 </svg>
 <main>
 <header>
-  <a id="home" href="/#hall" hidden>← ท้องพระโรง</a>
+  <a id="home" href="/#hall" hidden>← หน้าหลัก</a>
   <div class="brand">
     <svg viewBox="0 0 52 58" aria-hidden="true">
       <path fill="currentColor" d="M26 0 31 11 26 31 21 11zM7 18q19 6 38 0l-5 6-11 2-3 26-3-26-11-2z"/>
@@ -48,11 +50,8 @@
 <section class="spread" aria-label="โต๊ะเล่น">
   <div class="illustration">
     <div id="stage">
-      <img id="council" src="../art/council/5.png" alt="สภาห้าคน เอลดันในผ้าคลุมสีงาช้างอยู่ด้านซ้าย">
-      <img id="wideCouncil" src="../art/council/10.png" alt="สภาวงใหญ่ เอลดันอยู่ด้านซ้าย" hidden>
-      <div id="ensemble" role="img" hidden></div>
-      <div id="poses"></div>
-      <img id="sanctuary" src="../art/council/shrine.png" alt="วิหารกลางน้ำ">
+      <div id="ensemble" role="img"></div>
+      <img id="sanctuary" src="../art/council/shrine.webp" alt="วิหารกลางน้ำ">
       <div id="aura"></div>
       <div id="seats"></div>
       <div id="center"></div>
@@ -67,18 +66,20 @@
     <div id="voices"></div>
   </section>
 </section>
-<small id="version">v0.3.1</small>
+<small id="version">v0.4.0</small>
 <div id="message" role="status"></div>
 </main>
 <dialog aria-labelledby="heading">
   <div class="row"><h2 id="heading"></h2><button aria-label="ปิด" id="close">×</button></div>
   <div id="detail"></div>
 </dialog>
+<audio id="musicTrack" data-council="council.mp3" preload="none" src="moonlit.mp3"></audio>
 <script src="sound.js"></script>
 <script src="rules.js"></script>
 <script src="relics.js"></script>
 <script src="coins.js"></script>
 <script src="cards.js"></script>
+<script src="../online/collection.js"></script>
 <script src="seating.js"></script>
 <script src="council-ai.js"></script>
 <script src="medals.js"></script>

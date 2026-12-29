@@ -8,6 +8,8 @@ const { version } = require('../package.json');
 const root = join(__dirname, '..', 'docs');
 const mime = {
   '.html': 'text/html; charset=utf-8',
+  '.mp3': 'audio/mpeg',
+  '.webp': 'image/webp',
   '.png': 'image/png',
   '.css': 'text/css',
   '.js': 'text/javascript',
@@ -83,7 +85,7 @@ function application(rooms = new Rooms()) {
     try {
       const path = req.url.split('?')[0];
       if (req.method === 'GET' || req.method === 'HEAD') return asset(req, res, path);
-      if (req.method !== 'POST' || !/^\/api\/(profile|create|join|watch|sync|command|equip)$/.test(path))
+      if (req.method !== 'POST' || !/^\/api\/(profile|create|lookup|join|watch|sync|command|equip)$/.test(path))
         throw new Problem('ไม่พบคำสั่ง', 404);
       const origin = req.headers.origin;
       const allowed = [`http://${req.headers.host}`, `https://${req.headers.host}`];
@@ -107,7 +109,7 @@ function application(rooms = new Rooms()) {
       const id = key ? createHash('sha256').update(key).digest('hex') : null;
       const ip = req.socket.remoteAddress;
       const slow =
-        route === 'create' || route === 'join' || (route === 'watch' && !rooms.rooms.has(body.code));
+        route === 'create' || route === 'lookup' || route === 'join' || (route === 'watch' && !rooms.rooms.has(body.code));
       const bucket = (slow ? 'join:' : 'api:') + ip;
       const count = (attempts.get(bucket) || 0) + 1;
       attempts.set(bucket, count);

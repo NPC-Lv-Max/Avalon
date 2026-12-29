@@ -23,7 +23,7 @@ def run(browser, count, role, sizes, *, mobile=False, animate=False, curses=(), 
         await document.fonts.load('700 26px Ink', 'ก');
         await document.fonts.ready;
         return [...document.fonts].every(f => f.status === 'loaded') &&
-          getComputedStyle(document.querySelector('#poses div')).backgroundImage.includes('data:image/png');
+          getComputedStyle(document.querySelector('#ensemble .bt-actor'),'::after').backgroundImage.includes('data:image/webp');
     }""")
     touch = page.context.new_cdp_session(page)
     tap = page.tap if mobile else page.click
@@ -83,7 +83,7 @@ def run(browser, count, role, sizes, *, mobile=False, animate=False, curses=(), 
     if role == 'mage':
         # In the default deck, the mage sees every traitor and no other bot.
         private_text = page.locator('#detail').inner_text()
-        names = page.evaluate('count => Seating.layout(count).names', count)
+        names = page.evaluate('count => Seating.practice(count).names', count)
         for name, player in zip(names[1:], players[1:]):
             assert (name in private_text) == (player in ('assassin', 'shadow')), name
     tap('#close')
@@ -242,7 +242,7 @@ def private_views(browser):
     page.locator('#extras summary').click()
     for option in page.locator('.option input').all():
         option.check()
-    names = page.evaluate('Seating.layout(10).names')
+    names = page.evaluate('Seating.practice(10).names')
     for role, visible in {
         'mage': {'assassin', 'morgana', 'oberon'},
         'percival': {'mage', 'morgana'},

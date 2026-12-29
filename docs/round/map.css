@@ -17,7 +17,7 @@
   position: relative;
   isolation: isolate;
   height: clamp(82px, 20cqw, 112px);
-  background: #e3b674 url('valley.png') center 36% / 100% 142% no-repeat;
+  background: #e3b674 url('valley.webp') center 36% / 100% 142% no-repeat;
   border-radius: 6px;
   box-shadow:
     0 0 0 1px #edcb80,

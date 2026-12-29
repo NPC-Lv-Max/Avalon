@@ -39,7 +39,7 @@
     if (node) node.onclick = callback;
   };
   let profile = { games: 0, wins: 0, avatar: 0 },
-    page = 'title',
+    page = 'lobby',
     state = null,
     session = null;
   let draft = [],
@@ -81,7 +81,7 @@
   on('#close', close);
   modal.addEventListener('cancel', (e) => {
     e.preventDefault();
-    close();
+    if (!$('#close').disabled) close();
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && modal.dataset.kind === 'private') close();
@@ -90,24 +90,7 @@
   window.addEventListener('pagehide', () => {
     if (modal.dataset.kind === 'private') close();
   });
-  let sound = localStorage.getItem('avalon.sound') !== 'off';
-  function audioButton() {
-    SFX.setEnabled(sound);
-    $('#sound').innerHTML = icon(sound ? 'audio' : 'mute');
-    $('#sound').setAttribute('aria-label', sound ? 'ปิดเสียง' : 'เปิดเสียง');
-  }
-  audioButton();
-  document.addEventListener('pointerdown', () => SFX.unlock(), true);
-  document.addEventListener('keydown', () => SFX.unlock(), true);
-  on('#sound', () => {
-    sound = !sound;
-    localStorage.setItem('avalon.sound', sound ? 'on' : 'off');
-    audioButton();
-    if (sound) {
-      SFX.unlock();
-      SFX.play('coin');
-    }
-  });
+  SFX.mount();
   $('#screen').innerHTML = icon('expand');
   $('#screen').hidden = !document.fullscreenEnabled;
   on('#screen', async () => {
@@ -228,89 +211,193 @@
       )
       .join('')}</div>`;
   }
+  // Join by code first. A QR/link starts here too, without making a seat or taking a turn.
+  const validCode = /^[A-HJ-NP-Z2-9]{6}$/;
+  function roomCode(value) {
+    let code = value.trim();
+    try {
+      const url = new URL(code);
+      if (url.origin === location.origin) code = url.searchParams.get('room') || '';
+    } catch { /* A plain code is expected. */ }
+    return code.replace(/[\s-]/g, '').toUpperCase();
+  }
+
   function entry(mode, invitation = '') {
-    const watch = mode === 'watch',
-      create = mode === 'create';
-    const title = create ? 'สร้างห้อง' : watch ? 'โหมดมอนิเตอร์' : invitation ? 'เข้าร่วมสภา' : 'ใส่รหัสห้อง';
-    let capacity = 5;
-    pop(
-      title,
-      `<form id="entry">
-      ${invitation ? `<div class="invited">รหัสห้อง <b>${invitation}</b></div>` : ''}
-      ${
-        watch
-          ? '<p>เปิดจอกลางเพื่อดูโต๊ะและผลการเล่น จอนี้ไม่ใช้ที่นั่งและไม่เห็นไพ่ลับ</p>'
-          : `<div class="identity">${portrait(profile)}<span>${Collection.name(profile.avatar)}</span></div>
-      <label>ชื่อผู้เล่น<input id="name" required autocomplete="off" placeholder="ตั้งชื่อที่เพื่อนจะเห็น" maxlength="14"></label>`
-      }
-      ${create ? `<div class="entryCount">จำนวนผู้เล่นรวมคุณด้วย${sizes(capacity)}</div>` : invitation ? '' : `<label>รหัสห้อง<input id="code" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="รหัส 6 ตัว" minlength="6" maxlength="6"></label>`}
-      ${primary('enter', create ? 'สร้างห้อง' : watch ? 'เปิดจอมอนิเตอร์' : 'เข้าห้อง')}
-      </form>`,
-      'entry',
-    );
-    if (create) {
-      const buttons = $('#entry').querySelectorAll('[data-capacity]');
-      buttons.forEach(
-        (btn) =>
-          (btn.onclick = () => {
-            capacity = +btn.dataset.capacity;
-            buttons.forEach((b) => b.setAttribute('aria-pressed', b === btn));
-          }),
-      );
+    if (mode === 'create') {
+      if (hasProfile) return identify();
+      pop('สร้างห้อง', '<p>กำลังโหลดตัวละคร…</p>', 'entry');
+      const loading = $('#detail p');
+      return getProfile().then(() => {
+        if (loading.isConnected) identify();
+      }).catch(() => {
+        if (loading.isConnected) loading.textContent = 'โหลดตัวละครไม่ได้ กรุณาลองใหม่';
+      });
     }
-    if (!watch) {
-      const input = $('#name');
-      if (!invitation) input.value = localStorage.getItem('avalon.name') || '';
-      input.oninput = () => input.setCustomValidity('');
-      input.focus();
-      input.select();
-    } else $('#code').focus();
-    $('#entry').onsubmit = async (e) => {
+    const watch = mode === 'watch';
+    pop(watch ? 'เปิดจอกลาง' : 'เข้าร่วมห้อง', `
+      <form id="entry" novalidate>
+        <p>${watch ? 'ใช้จอนี้แสดงโต๊ะและผลโหวตให้ทุกคนดู ไม่ใช้ที่นั่งและไม่เห็นไพ่ลับ' : 'ขอรหัส 6 ตัวจากเจ้าของห้อง หรือวางลิงก์เชิญที่นี่'}</p>
+        <label>รหัสห้อง
+          <input id="code" dir="ltr" required autofocus autocomplete="off" autocapitalize="characters"
+            spellcheck="false" enterkeyhint="go" placeholder="เช่น A7K4P9" aria-describedby="notice">
+        </label>
+        ${primary('enter', watch ? 'เปิดจอกลาง' : 'ตรวจรหัสห้อง')}
+      </form>`, 'entry');
+    const form = $('#entry');
+    const input = $('#code');
+    input.oninput = () => {
+      $('#notice').textContent = '';
+      input.removeAttribute('aria-invalid');
+      // Normalize pasted invitations without discarding trailing characters from invalid codes.
+      const normalized = roomCode(input.value);
+      if (validCode.test(normalized) && normalized !== input.value) input.value = normalized;
+    };
+    form.onsubmit = async e => {
       e.preventDefault();
-      if (busy) return;
-      const name = $('#name')
-        ?.value.normalize('NFC')
-        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{Cc}]/gu, '')
-        .trim()
-        .replace(/\s+/gu, ' ');
-      if (!watch && !/[\p{L}\p{N}\p{S}\p{P}]/u.test(name)) {
-        $('#name').setCustomValidity('กรุณาตั้งชื่อก่อนเข้าห้อง');
-        $('#name').reportValidity();
+      const code = roomCode(input.value);
+      if (!validCode.test(code)) {
+        input.setAttribute('aria-invalid','true');
+        input.focus();
+        toast('ใส่รหัส 6 ตัว ใช้ตัวอักษรอังกฤษและเลข 2–9 ตามที่เพื่อนส่งให้');
         return;
       }
-      const code = invitation || $('#code')?.value.trim().toUpperCase();
+      input.value = code;
+      if (watch) return submitEntry(form, 'watch', {code});
       const btn = $('#enter');
-      btn.disabled = busy = true;
+      btn.disabled = input.readOnly = true;
+      btn.textContent = 'กำลังตรวจรหัส…';
       try {
-        if (!watch) await getProfile();
-        const data = await api(mode, { name, code, capacity: create ? capacity : undefined });
-        if (!watch) localStorage.setItem('avalon.name', name);
-        saveSession({ code: data.state.code, watch, ticket: data.ticket });
-        close();
-        receive(data);
-        schedule();
-      } catch (e) {
-        toast(errorText(e));
-      } finally {
-        busy = btn.disabled = false;
+        if (!hasProfile) await getProfile();
+        if (!form.isConnected) return;
+        const info = await api('lookup', {code});
+        if (!form.isConnected) return;
+        if (info.returning || (!info.started && info.count < info.capacity)) return identify(info);
+        pop(info.started ? 'ห้องนี้เริ่มเล่นแล้ว' : 'ห้องนี้เต็มแล้ว',
+          `<div class="invited">รหัสห้อง <b>${code}</b></div>
+          <p>ดูโต๊ะและผลการเล่นได้โดยไม่ใช้ที่นั่ง</p>
+          ${primary('viewRoom','เปิดจอกลาง')}${secondary('editCode','ใส่รหัสอื่น')}`, 'entry');
+        on('#editCode', () => entry('join'));
+        on('#viewRoom', () => submitEntry($('#viewRoom'), 'watch', {code}));
+      } catch (err) {
+        if (!form.isConnected) return;
+        btn.disabled = input.readOnly = false;
+        btn.innerHTML = '<span>ตรวจรหัสห้อง</span>';
+        input.select();
+        toast(errorText(err));
       }
     };
+    if (invitation) {
+      input.value = invitation;
+      form.requestSubmit();
+    } else input.focus();
   }
-  let profileRequest;
+
+  function identify(info) {
+    const returning = info?.returning;
+    const create = !info;
+    let capacity = 5;
+    const heading = create ? 'สร้างห้อง' : returning ? 'กลับเข้าห้อง' : 'เข้าร่วมห้อง';
+    pop(heading, `<form id="entry" novalidate>
+      ${create ? '' : `<div class="invited"><span>รหัสห้อง <b>${info.code}</b></span>
+        <button type="button" id="editCode">เปลี่ยนรหัส</button></div>`}
+      <label>${returning ? 'ชื่อเดิมของคุณในห้องนี้' : 'ชื่อเล่นของคุณ'}
+        <input id="name" required autocomplete="nickname" placeholder="ชื่อที่เพื่อนจะเห็น" maxlength="14"
+          aria-describedby="notice" ${returning ? 'readonly' : ''}>
+      </label>
+      <div class="choose-avatar">
+        <span>${info?.suggestedAvatar != null ? 'ตัวละครแนะนำ' : 'ตัวละครของคุณ'}</span>
+        <div id="appearance"></div>
+      </div>
+      ${create ? `<div class="entryCount">จำนวนผู้เล่น <small>รวมคุณด้วย</small>${sizes(capacity)}</div>` : ''}
+      ${primary('enter', create ? 'สร้างห้อง' : returning ? 'กลับไปที่นั่งเดิม' : 'เข้าร่วมห้อง')}
+      </form>`, 'entry');
+    const form = $('#entry');
+    const input = $('#name');
+    input.value = returning?.name || localStorage.getItem('avalon.name') || '';
+    input.oninput = () => {
+      input.removeAttribute('aria-invalid');
+      $('#notice').textContent = '';
+    };
+    if (!returning && matchMedia('(pointer:fine)').matches) input.select();
+    on('#editCode', () => entry('join'));
+    const choices = Collection.items.filter(item => Collection.available(profile, item.id));
+    let avatar = returning?.avatar ?? info?.suggestedAvatar ?? profile.avatar;
+    const showAvatar = () => {
+      $('#appearance').innerHTML = `
+        ${returning ? '' : '<button type="button" aria-label="ตัวละครก่อนหน้า" data-delta="-1">‹</button>'}
+        <span aria-live="polite">${Wardrobe.portrait(avatar)}${Collection.name(avatar)}</span>
+        ${returning ? '' : '<button type="button" aria-label="ตัวละครถัดไป" data-delta="1">›</button>'}`;
+    };
+    showAvatar();
+    $('#appearance').onclick = e => {
+      const button = e.target.closest('[data-delta]');
+      if (!button) return;
+      $('.choose-avatar > span').textContent = 'ตัวละครของคุณ';
+      const index = choices.findIndex(item => item.id === avatar);
+      avatar = choices[(index + Number(button.dataset.delta) + choices.length) % choices.length].id;
+      showAvatar();
+      if (!e.detail) $('#appearance').querySelector(`[data-delta="${button.dataset.delta}"]`).focus();
+    };
+    const buttons = form.querySelectorAll('[data-capacity]');
+    buttons.forEach(btn => btn.onclick = () => {
+      capacity = Number(btn.dataset.capacity);
+      buttons.forEach(b => b.setAttribute('aria-pressed', b === btn));
+    });
+    form.onsubmit = e => {
+      e.preventDefault();
+      const name = input.value.normalize('NFC')
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{Cc}]/gu, '')
+        .trim().replace(/\s+/gu, ' ');
+      if (!/[\p{L}\p{N}\p{S}\p{P}]/u.test(name)) {
+        input.setAttribute('aria-invalid','true');
+        input.focus();
+        toast('ใส่ชื่อเล่นที่เพื่อนจะเห็นก่อนเข้าห้อง');
+        return;
+      }
+      submitEntry(form, create ? 'create' : 'join', create ? {name, capacity, avatar} : {name, code: info.code, avatar});
+    };
+  }
+
+  async function submitEntry(form, mode, params) {
+    if (busy) return;
+    busy = true;
+    const controls = [...modal.querySelectorAll('input,button')];
+    controls.forEach(b => b.disabled = true);
+    const button = $('#enter') || form;
+    const previous = button.innerHTML;
+    button.textContent = mode === 'create' ? 'กำลังสร้างห้อง…' : 'กำลังเข้าห้อง…';
+    try {
+      if (mode !== 'watch' && !hasProfile) await getProfile();
+      const data = await api(mode, params);
+      if (params.name) localStorage.setItem('avalon.name', params.name);
+      saveSession({ code: data.state.code, watch: mode === 'watch', ticket: data.ticket });
+      close();
+      receive(data);
+      schedule();
+    } catch (e) {
+      toast(errorText(e));
+    } finally {
+      controls.forEach(b => b.disabled = false);
+      button.innerHTML = previous;
+      busy = false;
+    }
+  }
+  let profileRequest, hasProfile = false;
   async function getProfile() {
     profileRequest ??= api('profile').finally(() => {
       profileRequest = null;
     });
     profile = (await profileRequest).profile;
+    hasProfile = true;
     if (page === 'lobby') displayProfile();
     if (page === 'dress' || page === 'missions') navigate(page);
   }
   function displayProfile() {
     const rate = profile.games ? Math.round((100 * profile.wins) / profile.games) : 0;
     const stats = profile.games
-      ? `<small class="stats"><span>ชนะ ${rate}%</span> · <span>แพ้ ${100 - rate}%</span></small>`
+      ? `<small class="stats"><span>ชนะ ${rate}%</span><span>แพ้ ${100 - rate}%</span></small>`
       : '';
-    $('#profile').innerHTML = `${portrait(profile)} <span>${Collection.name(profile.avatar)}</span>${stats}`;
+    $('#profile').innerHTML = `${portrait(profile)}<span><small>เปลี่ยนตัวละคร</small><b>${Collection.name(profile.avatar)}</b></span>${stats}`;
   }
   function navigate(next) {
     close();
@@ -322,10 +409,10 @@
     if (next === 'lobby') displayProfile();
     if (next !== 'room' && next !== 'game') {
       $('#nav').innerHTML =
-        next === 'title'
+        next === 'lobby'
           ? ''
-          : `<button id="backPage">${icon('back')} ${next === 'lobby' ? 'หน้าเริ่มเกม' : 'ท้องพระโรง'}</button>`;
-      on('#backPage', () => navigate(next === 'lobby' ? 'title' : 'lobby'));
+          : `<button id="backPage">${icon('back')} หน้าหลัก</button>`;
+      on('#backPage', () => navigate('lobby'));
     }
     window.scrollTo(0, 0);
   }
@@ -358,19 +445,6 @@
       <p>เมื่อหลุดให้เปิดหน้าเดิม หรือเข้าห้องด้วยชื่อเดิมในเบราว์เซอร์เดิม จอมอนิเตอร์ใช้ดูข้อมูลสาธารณะเท่านั้น</p>`,
     );
   }
-  for (const [id, label, symbol] of [
-    ['join', 'ใส่รหัสห้อง', 'joinIcon'],
-    ['watch', 'โหมดมอนิเตอร์', 'monitor'],
-    ['dress', 'ตัวละคร', 'armor'],
-    ['missions', 'ภารกิจปลดล็อก', 'cup'],
-    ['help', 'วิธีเล่น', 'book'],
-  ]) {
-    $('#' + id).innerHTML = icon(symbol) + label;
-  }
-  on('#start', () => {
-    SFX.play('magic');
-    navigate('lobby');
-  });
   for (const mode of ['create', 'join', 'watch']) on('#' + mode, () => entry(mode));
   on('#dress', () => navigate('dress'));
   on('#missions', () => navigate('missions'));
@@ -387,7 +461,7 @@
     const active = state.game && !state.game.outcome;
     const message = active
       ? 'คุณกลับมาที่นั่งเดิมได้ด้วยรหัสห้องและชื่อเดิมในเบราว์เซอร์นี้ เกมจะรอเมื่อถึงตาของคุณ'
-      : 'คุณจะกลับไปที่ท้องพระโรง';
+      : 'คุณจะกลับไปหน้าหลัก';
     pop(
       'ออกจากห้อง ' + state.code,
       `<p>${message}</p>${primary('confirmLeave', active ? 'พักเกมและออก' : 'ออกจากห้อง')}${active && host() ? secondary('abort', 'ยกเลิกเกมทั้งห้อง') : ''}`,
@@ -468,14 +542,14 @@
     const cap = counts.bad - 1;
     const used = extras.filter(RoundRules.enemy).length;
     const selected = owner ? RoundRules.optional : extras;
-    const note = owner ? 'คุณเป็นเจ้าของห้อง' : monitor() ? 'จอมอนิเตอร์' : 'รหัสห้อง';
+    const note = monitor() ? 'จอกลาง · รหัสห้อง' : 'รหัสห้อง';
     const url = Invite.link(code);
     $('#roomInfo').innerHTML = `<button id="qrExpand" aria-label="ขยาย QR เข้าห้อง">${Invite.qr(url)}</button>
       <div><div class="roomCaption">${note}</div>
       <button id="copy" title="คัดลอกรหัสห้อง"><span id="roomCode">${code}</span>${icon('copyIcon')}</button>
       ${secondary('invite', 'แชร์ให้เพื่อน', 'shareIcon')}</div>`;
     const openRoles = $('#roleSettings')?.open ?? matchMedia('(min-width:801px)').matches;
-    $('#roomSetup').innerHTML = `<div class="roomHeading"><h1>${owner ? 'จัดโต๊ะประชุม' : 'โต๊ะประชุม'}</h1>
+    $('#roomSetup').innerHTML = `<div class="roomHeading"><h1>${owner ? 'ตั้งค่าห้อง' : 'ข้อมูลห้อง'}</h1>
       <span>${capacity} คน</span></div>
       ${owner ? sizes(capacity, players.length) : ''}
       <div class="factions"><span>อัศวิน ${counts.good} คน</span><i>✦</i><span>โจร ${counts.bad} คน</span></div>
@@ -859,7 +933,7 @@
   function receive(answer) {
     $('#network').hidden = true;
     const old = state;
-    if (answer.profile) profile = answer.profile;
+    if (answer.profile) { profile = answer.profile; hasProfile = true; }
     state = answer.state;
     if (JSON.stringify(old) === JSON.stringify(state)) return;
     const next = state.game ? 'game' : 'room';
@@ -911,15 +985,15 @@
         url.searchParams.delete('room');
         history.replaceState(null, '', url);
         navigate('lobby');
-        await getProfile();
-        if (/^[A-HJ-NP-Z2-9]{6}$/.test(code)) entry('join', code);
+        if (validCode.test(code)) entry('join', code);
         else {
+          await getProfile();
           entry('join');
           toast('ลิงก์ไม่ถูกต้อง กรุณาใส่รหัสห้อง 6 ตัว');
         }
         return;
       }
-      if (location.hash === '#hall') navigate('lobby');
+      displayProfile();
       const saved = JSON.parse(sessionStorage.getItem('avalon.seat') || 'null');
       if (saved) {
         session = saved;

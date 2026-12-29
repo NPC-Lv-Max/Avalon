@@ -143,8 +143,31 @@ class Rooms {
       return { profile: this.profile(id) };
     }
     let room = this.rooms.get(body.code);
+    // Resolve a code without joining, changing presence or exposing the room's chat.
+    if (route === 'lookup') {
+      expect(room, 'ไม่พบห้องนี้ ลองตรวจรหัสกับเพื่อนอีกครั้ง', 404);
+      const seat = room.players.find((p) => p.id === id);
+      const info = {
+        code: room.code,
+        capacity: room.capacity,
+        count: room.players.length,
+        started: !!room.match,
+        returning: seat ? { name: seat.name, avatar: seat.avatar } : null,
+      };
+      // Offer a less common starter only on a first visit. Never replace a saved choice.
+      if (!seat && !info.started && info.count < info.capacity && !this.find.get(id)) {
+        const counts = Collection.items.map(({ id }) => Collection.available(null, id) ? 0 : Infinity);
+        for (const player of room.players) counts[player.avatar]++;
+        const fewest = Math.min(...counts);
+        const options = Collection.items.filter(({ id }) => counts[id] === fewest);
+        info.suggestedAvatar = options[randomInt(options.length)].id;
+      }
+      return info;
+    }
     if (route === 'join' || route === 'create') {
       const name = playerName(body.name);
+      const avatar = body.avatar ?? this.profile(id).avatar;
+      expect(Collection.available(this.profile(id), avatar), 'ยังไม่ปลดล็อกตัวละครนี้');
       if (route === 'create') room = this.create(body.capacity);
       expect(room, 'ไม่พบห้อง ตรวจรหัสอีกครั้ง', 404);
       const existing = room.players.find((p) => p.id === id);
@@ -164,7 +187,7 @@ class Rooms {
         'มีผู้เล่นใช้ชื่อนี้แล้ว',
       );
       this.register.run(id);
-      const { avatar } = this.profile(id);
+      if (body.avatar !== undefined) this.dress.run(avatar, id);
       const player = {
         id,
         name,

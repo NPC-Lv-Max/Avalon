@@ -15,8 +15,8 @@ def check(page):
     page.route('**/*', lambda r: r.fulfill(path=source) if r.request.url == url else r.abort())
     page.goto(url, timeout=60000)
 
-    for count in range(6, 10):
-        if count > 6:
+    for count in range(5, 11):
+        if count > 5:
             page.tap('#exitPractice')
             page.tap('#restart')
         page.tap(f'[data-count-choice="{count}"]')
@@ -25,17 +25,17 @@ def check(page):
             page.wait_for_function('p => game.phase === p && !busy', arg=phase)
 
         assert not errors, errors
-        assert page.locator('#council, #wideCouncil').evaluate_all(
-            'els => els.every(el => getComputedStyle(el).display === "none")'), count
+        assert page.locator('#council, #wideCouncil, #poses').count() == 0
         assert page.locator('.vacant').count() == 0, count
         assert page.locator('#ensemble .tabletop').count() == 1, count
         assert page.locator('#ensemble, #ensemble > div').evaluate_all("""els =>
-            els.every(el => getComputedStyle(el).backgroundImage.includes('data:image/png'))""")
-        actors = page.locator('#ensemble .actor')
+            els.every(el => getComputedStyle(el, el.matches('.bt-actor') ? '::before' : null)
+                .backgroundImage.includes('data:image/webp'))""")
+        actors = page.locator('#ensemble .bt-actor')
         assert actors.count() == count, count
-        ids = actors.evaluate_all('els => els.map(el => el.dataset.seat)')
+        ids = actors.evaluate_all('els => els.map(el => el.dataset.actor)')
         assert sorted(ids) == [str(i) for i in range(count)], ids
-        heads = page.evaluate('n => Seating.layout(n).heads', count)
+        heads = page.evaluate('n => Seating.practice(n).heads', count)
         assert len(heads) == count
 
         for width, height in [(320, 568), (390, 844), (568, 320), (844, 390), (1280, 800)]:
@@ -43,7 +43,7 @@ def check(page):
             page.evaluate('window.scrollTo(0, 0)')
             page.evaluate('document.fonts.ready')
             assert page.locator('#ensemble .tabletop').is_visible()
-            assert page.locator('#ensemble .actor:visible').count() == count
+            assert page.locator('#ensemble .bt-actor:visible').count() == count
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             # The centre can still be clickable when part of a name is obscured.
             overlaps = page.locator('.seat strong, .seat .socket').evaluate_all("""els => {
@@ -72,8 +72,8 @@ def check(page):
                     page.wait_for_function('!busy')
                     assert not errors, errors
                     team, chosen = page.evaluate("""() => [
-                        game.team, [...document.querySelectorAll('#ensemble .actor.chosen')]
-                            .map(el => Number(el.dataset.seat))
+                        game.team, [...document.querySelectorAll('#ensemble .bt-actor.bt-lit')]
+                            .map(el => Number(el.dataset.actor))
                     ]""")
                     assert team == chosen == expected, (info, expected, team, chosen)
             print(width, count, 'layers and head hits OK')

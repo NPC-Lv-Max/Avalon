@@ -51,12 +51,23 @@ test('HTTP snapshots isolate five players, the monitor and a reconnected player'
   await post('profile', [], {}, 400);
   await post('create', { name: 'Guest' }, {}, 403);
   const clients = Array.from({ length: 5 }, (_, i) => ({ name: 'ผู้เล่น' + i }));
+  const stranger = {};
+  await post('profile', {}, stranger);
+  await post('create', { name: 'Guest', avatar: 12 }, stranger, 400);
+  await post('lookup', { code: '000000' }, stranger, 404);
   let code, epoch;
   for (const client of clients) {
     await post('profile', {}, client);
     const reply = await post(code ? 'join' : 'create', { code, name: client.name }, client);
     client.ticket = reply.ticket;
     ({ code, epoch } = reply.state);
+    if (reply.state.players.length === 1) {
+      const suggestion = await post('lookup', { code }, stranger);
+      assert.ok([3, 6, 9].includes(suggestion.suggestedAvatar));
+      assert.equal(suggestion.count, 1);
+      await post('equip', { avatar: 0 }, stranger);
+      assert.ok(!('suggestedAvatar' in await post('lookup', { code }, stranger)));
+    }
   }
   const sync = (i) => post('sync', { code }, clients[i]);
   const watch = async () => {
@@ -85,6 +96,11 @@ test('HTTP snapshots isolate five players, the monitor and a reconnected player'
   for (let i = 1; i < 5; i++) await send(i, 'ready', { ready: true });
   epoch = (await send(0, 'start')).state.epoch;
   const draw = await watch();
+  const { version, ...info } = await post('lookup', { code }, stranger);
+  assert.deepEqual(info, { code, capacity: 5, count: 5, started: true, returning: null });
+  assert.deepEqual((await post('lookup', { code }, clients[0])).returning, {
+    name: clients[0].name, avatar: 0,
+  });
   assert.equal(draw.capacity, 5);
   assert.equal(draw.game.phase, 'draw');
   for (const i of [0, 1, 2, 3, 4]) assert.deepEqual((await sync(i)).state.game.private, { pick: null });

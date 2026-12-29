@@ -273,21 +273,11 @@ nav button:hover,
 
 #stage > img,
 #seats,
-#poses,
-#poses div,
 #aura {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-}
-#poses div {
-  background: url('reactions.png') center/cover;
-  opacity: 0;
-  transition: opacity 0.22s ease;
-}
-#poses div.chosen {
-  opacity: 1;
 }
 #sanctuary,
 #aura {
@@ -713,21 +703,17 @@ select,
     0 0 0 2px #112131,
     0 3px 8px #0005;
 }
-.p0 {
-  background-position: 2.9% 27%;
+.portrait {
+  position: relative;
+  overflow: hidden;
+  background-color: #3c4c65;
 }
-.p1 {
-  background-position: 21% 12%;
+.portrait .bt-actor {
+  top: -8%;
+  left: -35%;
+  width: 170%;
 }
-.p2 {
-  background-position: 50% 9%;
-}
-.p3 {
-  background-position: 78% 12%;
-}
-.p4 {
-  background-position: 98% 27%;
-}
+.portrait .bt-actor::after {display:none}
 .party {
   gap: clamp(14px, 1.85vw, 34px);
   justify-content: center;

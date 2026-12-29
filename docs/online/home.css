@@ -1,0 +1,320 @@
+/* One painted scene from the first visit to the invitation. */
+body[data-page='lobby']::after {
+  background:
+    linear-gradient(0deg, #020b1e9e, transparent 32%),
+    radial-gradient(ellipse 30% 56% at 50% 50%, #06152cb0, transparent),
+    linear-gradient(#010c2247, transparent 18%);
+}
+#lobby {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100svh;
+  max-width: none;
+  text-align: center;
+  justify-content: center;
+  padding: max(74px, 7svh) 24px max(65px, 8svh);
+  gap: clamp(23px, 5svh, 62px);
+}
+#lobby .crest {
+  width: clamp(95px, min(12vw, 15svh), 175px);
+  margin-bottom: -.45rem;
+}
+#lobby h1 {
+  font-size: clamp(60px, min(8vw, 13svh), 146px);
+  margin: 0 0 5px;
+}
+#lobby .subtitle {
+  font-size: clamp(18px, min(1.65vw, 3.1svh), 28px);
+}
+#dress {
+  display: flex;
+  position: absolute;
+  left: calc(var(--edge) + 26px);
+  top: calc(var(--edge) + 21px);
+  gap: 15px;
+  align-items: center;
+  text-align: left;
+  background: linear-gradient(90deg,#07172bce,#0b2239a3);
+  border: 1px solid #d0a4678c;
+  padding: 4px 16px 4px 5px;
+  border-radius: 30px 6px 6px 30px;
+  color: var(--gold);
+}
+#profile {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  line-height: 1.23;
+}
+#profile .ward-face { font-size: 44px }
+#profile b { display:block; color:var(--ivory); font-size: 17px }
+#profile small { font-size: 13px; color:#e7c993 }
+#profile .stats { display:grid; gap:4px; border-left:1px solid var(--line); padding-left:10px }
+.gate {
+  display: grid;
+  width: min(355px, 42vw);
+  gap: clamp(12px, 2svh, 21px);
+  color: white;
+}
+.gate p {
+  color: #fff3d8;
+  text-shadow: 0 1px 3px #051427, 0 1px 10px #03152e;
+  font-size: clamp(15px, 2.2svh, 19px);
+}
+.gate p span { margin-inline: 8px; color:#f6cf88; font-size: .78em }
+.gate-action {
+  --cut: 14px;
+  --shape: polygon(var(--cut) 0,calc(100% - var(--cut)) 0,100% var(--cut),100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,var(--cut) 100%,0 calc(100% - var(--cut)),0 var(--cut));
+  --face: linear-gradient(120deg, #244873, #102743 55%, #163458);
+  --rim:#ffd890ad;
+  position: relative;
+  display: grid;
+  grid-template-columns: 26% 1fr 13%;
+  align-items: center;
+  min-height: clamp(72px,10svh,94px);
+  background: linear-gradient(168deg,#ffdc91,#936439 16%,#fff2c5 45%,#c7883b 87%,#f0c57e);
+  clip-path: var(--shape);
+  color:var(--ivory);
+  isolation:isolate;
+  text-align:left;
+  line-height: 1.3;
+}
+.gate-action::before,
+.gate-action span::before {
+  content:'';
+  position:absolute;
+  inset:2px;
+  background:var(--face);
+  clip-path: var(--shape);
+  z-index:-1;
+}
+.gate-action span::before {
+  inset: 6px;
+  --cut:10px;
+  background: linear-gradient(130deg, #ffffff1c, transparent 47%);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+.gate-action::after {
+  content:'';
+  width:10px;
+  height:10px;
+  border:solid currentColor;
+  border-width: 2px 2px 0 0;
+  rotate:45deg;
+  justify-self:center;
+  margin-right:14px;
+}
+.gate-action b {font:700 clamp(20px,3.2svh,26px)/1.35 var(--serif)}
+.gate-action small {display:block;color:#d0dcec;font-size:14px}
+#create {
+  --face:linear-gradient(#fff0c2,#f5d18f 52%,#e8ae60);
+  --rim:#905d2ea6;
+  color:#311907;
+}
+#create small {color:#62401f}
+.gate-action:focus-visible {--rim:#fff; filter:brightness(1.22)}
+.relic {
+  background: url('/art/entry.webp') 0 0/200% 200% no-repeat;
+  width:clamp(48px,7.8svh,72px);
+  aspect-ratio: 1;
+  justify-self: center;
+  filter:drop-shadow(0 2px 2px #05112899);
+  pointer-events:none;
+  transition: transform .24s ease;
+}
+.key, .display {background-position:100% 0}
+.swords {background-position:0 100%}
+.tome {background-position:100% 100%}
+.prize,.display {background-image:url('/art/tools.webp')}
+.home-links {
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  width:min(428px,90vw);
+  padding-block:9px;
+  position: relative;
+  background:linear-gradient(90deg, transparent, #03142dc4 16% 84%, transparent);
+}
+.home-links::before, .home-links::after {
+  content:'';
+  position:absolute;
+  inset:0 0 auto;
+  height:1px;
+  background:linear-gradient(90deg, transparent,#ffd99388,transparent);
+}
+.home-links::after {top:auto;bottom:0}
+.home-links > * {
+  display:grid;
+  align-items:end;
+  justify-items:center;
+  gap:4px;
+  min-height:50px;
+  color:#fff0d2;
+  font-size:clamp(14px,2svh,17px);
+  text-shadow: 0 2px 3px #051125,0 0 6px #011024;
+  white-space:nowrap;
+}
+.home-links .relic {width:clamp(30px,5.1svh,47px)}
+.lake-light {position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:-1}
+@media (prefers-reduced-motion:no-preference) {
+  :is(button,a):is(:hover,:focus-visible) .relic {transform:translateY(-2px) rotate(-5deg) scale(1.06)}
+  .lake-light i {
+    position:absolute;
+    left:32%;
+    bottom:9%;
+    width:3px;
+    height:3px;
+    border-radius:50%;
+    background:#ffe6a2;
+    box-shadow:0 0 5px 2px #ffb44e8c;
+    animation:firelight 8s -2s ease-in-out infinite;
+  }
+  .lake-light i:nth-child(2){left:77%;bottom:18%;animation-delay:-6s}
+  .lake-light i:nth-child(3){left:22%;bottom:24%;animation-duration:10s}
+  .lake-light i:nth-child(4){left:87%;bottom:11%;animation-delay:-4s}
+  .lake-light i:nth-child(5){left:15%;bottom:12%;animation-delay:-1s}
+  @keyframes firelight {
+    0%,100% {opacity:0;transform:translateY(0)}
+    30% {opacity:.96}
+    48% {opacity:.23;transform:translate(17px,-43px)}
+    65% {opacity:.72}
+    94% {opacity:0;transform:translate(-6px,-85px)}
+  }
+}
+@media (max-aspect-ratio:1/1) {
+  #lobby {justify-content:flex-start; padding: max(100px,13svh) 16px max(58px,7svh);gap:2svh}
+  #lobby h1 {font-size:min(15.5vw,10svh)}
+  #lobby .crest {width:min(27vw,13svh)}
+  #lobby .subtitle {font-size:clamp(16px,4.45vw,24px);gap:10px}
+  .gate {margin-top:auto; width:min(77vw,345px); gap:12px}
+  .gate-action {min-height:clamp(62px,8.45svh,83px)}
+  .gate-action b {font-size:clamp(19px,2.7svh,24px)}
+  .gate-action small {font-size:13px}
+  .gate-action .relic {width:min(13.5vw,6.9svh)}
+  .home-links {width:min(83vw,410px)}
+  .home-links .relic {width:min(9vw,4.3svh)}
+  .home-links > * {font-size:clamp(13px,3.6vw,16px)}
+  body[data-page='lobby']::after {
+    background:linear-gradient(transparent 43%,#03132966 66%,#03132ca6);
+  }
+}
+@media(max-width:720px), (max-height:570px) {
+  #dress {left:calc(var(--edge) + 14px);top:calc(var(--edge) + 12px);padding:3px 9px 3px 4px;gap:7px}
+  #dress .icon {width:18px}
+  #profile {gap:7px}
+  #profile .ward-face {font-size:35px}
+  #profile small {font-size:11px}
+  #profile b {font-size:15px}
+  [data-page='lobby'] #tools {top:calc(var(--edge) + 14px); right:calc(var(--edge) + 14px)}
+  [data-page='lobby'] footer {bottom:calc(var(--edge) + 9px);right:calc(var(--edge) + 16px)}
+}
+@media(max-width:405px){
+  #profile .stats {padding-left:5px;gap:0}
+  #dress:has(.stats) .icon {display:none}
+}
+@media(max-width:345px){
+  #profile .stats {display:none}
+  #lobby {padding-top:83px;gap:10px;padding-bottom:48px}
+}
+@media(orientation:landscape) and (max-height:620px){
+  #lobby {gap:13px; padding:65px 12px 43px}
+  #lobby .crest {display:none}
+  #lobby h1 {font-size:clamp(44px,11svh,66px)}
+  #lobby .subtitle {font-size:16px}
+  .gate {width:min(540px,85vw); grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .gate p {grid-column:span 2;font-size:14px}
+  .gate-action {min-height:64px}
+  .gate-action b {font-size:19px}
+  .gate-action small {font-size:12px}
+  .gate-action .relic {width:42px}
+  .home-links {padding:3px; width:min(60vw,365px)}
+  .home-links > * {gap:1px;font-size:13px}
+  .home-links .relic {width:28px}
+}
+
+@media (orientation:landscape) and (max-width:680px) {
+  #profile .stats {display:none}
+}
+@media (orientation:landscape) and (max-height:365px) {
+  #lobby {gap:8px; padding:49px 12px 33px}
+  #lobby h1 {font-size:38px}
+  #lobby .subtitle {font-size:14px}
+}
+
+/* Joining has two distinct screens. Only the first accepts a room code. */
+dialog[data-kind='entry'] {
+  background:radial-gradient(ellipse at 12% 0%,#254365,transparent 69%),linear-gradient(155deg,#0f243c,#081527);
+  padding:clamp(19px,4vw,30px);
+  width:min(92vw,438px);
+  max-height:92dvh;
+  color:#fff1d4;
+}
+dialog[data-kind='entry'] .dialog-head {
+  padding-bottom:12px;
+  margin-bottom:5px;
+}
+dialog[data-kind='entry'] h2 {font-size:clamp(22px,5vw,28px)}
+dialog[data-kind='entry'] #detail {padding-top:12px}
+dialog[data-kind='entry'] #notice {font-size:15px;text-align:center}
+#entry {gap:18px}
+#entry label {gap:8px}
+#entry input {
+  border-radius:7px;
+  border-color:#9caaaf73;
+  box-shadow:inset 0 2px 5px #0109156e;
+  color:#fff7d7;
+}
+#entry input:focus {outline:2px solid #f6d58f; outline-offset:1px}
+#entry input[aria-invalid] {outline:2px solid #f79f7a}
+#entry input::placeholder {color:#a6b5c9; opacity:1}
+#entry #code {
+  font:600 30px/1.2 Georgia,serif;
+  text-align:center;
+  padding:13px 4px;
+  letter-spacing:.2em;
+  text-indent:.2em;
+  height:66px;
+}
+#entry #code::placeholder {
+  font:500 18px/1.4 Text,sans-serif;
+  letter-spacing:.03em;
+  text-indent:0;
+}
+#entry .invited, .choose-avatar, #appearance, #appearance span:not(.ward-face) {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:7px;
+}
+#entry .invited {border-bottom:1px solid var(--line); padding-bottom:10px; margin-top:-6px}
+#entry .invited b {display:inline-block; font-size:23px; margin-left:5px; vertical-align:middle}
+#editCode {text-decoration:underline; text-underline-offset:4px; font-size:14px; color:#f6d798;min-height:42px}
+#appearance {gap:1px}
+#appearance button {
+  display:grid;place-items:center;
+  border:1px solid #c7a56266;
+  border-radius:5px;
+  font:26px Georgia,serif;
+  color:var(--gold);
+  min-width:36px;
+  min-height:44px;
+}
+#appearance span:not(.ward-face) {min-width:120px;justify-content:center;font-size:15px}
+#appearance .ward-face {font-size:39px}
+#entry .seatCount {margin-bottom:0}
+#entry .entryCount small {margin-left:5px}
+#entry .gold {width:100%}
+@media(max-width:395px) {
+  .choose-avatar {flex-direction:column;align-items:start}
+  #appearance {width:100%}
+  #appearance button {width:44px}
+  #entry .seatCount {gap:4px}
+  #entry .invited b {font-size:20px}
+}
+@media(max-height:580px) {
+  #entry {gap:10px}
+  dialog[data-kind='entry'] {padding:15px 19px}
+  dialog[data-kind='entry'] .dialog-head {padding-bottom:6px}
+  dialog[data-kind='entry'] #detail {padding-top:6px}
+}

@@ -13,7 +13,6 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda err: errors.append(str(err)))
     page.on('response', lambda r: errors.append((r.status, r.url)) if r.status >= 400 else None)
     page.goto(base)
-    page.click('#start')
     page.click('#create')
     page.fill('#name', names[0])
     page.click('#entry [data-capacity="10"]')

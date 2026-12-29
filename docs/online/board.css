@@ -15,7 +15,7 @@
   border-radius: 48% 48% 1.2cqw 1.2cqw / 15% 15% 1.2cqw 1.2cqw;
   outline: 1px solid var(--gold, #f0cb86);
   outline-offset: 3px;
-  background: #3c506c url('../art/council/layers/terrace.png') center / cover;
+  background: #3c506c url('../art/council/layers/terrace.webp') center / cover;
   box-shadow: 0 1cqw 3cqw #0004;
   user-select: none;
 }
@@ -33,40 +33,9 @@
 .board-host .bt-frame[data-count='5'] {
   --label-width: 18cqw;
   --token-size: clamp(25px, 7.3cqw, 68px);
-  background-image: url('../art/council/layers/terrace.png');
 }
 .board-host .bt-frame[data-count='10'] {
   --label-width: 10cqw;
-  background-image: url('../art/council/layers/terrace.png');
-}
-.board-host .bt-painted {
-  background-image: var(--painting);
-  background-position: var(--page) top;
-  background-size: 300% auto;
-  border-radius: 46% 46% 12% 12%;
-  -webkit-mask-image: radial-gradient(ellipse 60% 80% at 50% 48%, #000 64%, transparent 100%);
-  mask-image: radial-gradient(ellipse 60% 80% at 50% 48%, #000 64%, transparent 100%);
-}
-.board-host .bt-painted.ward-id-12 {background-size:100% auto}
-.board-host .bt-actor {
-  position: absolute;
-  background-repeat: no-repeat;
-  filter: drop-shadow(0 0.45cqw 0.38cqw #280d1444);
-  transition: filter 0.22s;
-}
-.board-host .bt-court {
-  background-image: url('../art/council/layers/court.png');
-}
-.board-host .bt-chairs {
-  background-image: url('../art/council/layers/chairs.png');
-}
-.board-host .bt-frame:is([data-count='5'], [data-count='6'], [data-count='7']) :is(.bt-eldan,.bt-ira),
-.board-host .bt-neva,
-.board-host .bt-bram {
-  z-index: 2;
-}
-.board-host .bt-lit {
-  filter: drop-shadow(0 0 0.5cqw #ffdc85) brightness(1.12);
 }
 .board-host .bt-table {
   position: absolute;
@@ -75,7 +44,7 @@
   left: -3%;
   width: 106%;
   height: 70%;
-  background: url('../art/council/layers/table.png') center/100% 100% no-repeat;
+  background: url('../art/council/layers/table.webp') center/100% 100% no-repeat;
 }
 
 /* Each numbered seat sits on its painted coin. The hit area extends to the helmet. */
@@ -143,18 +112,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.board-host .bt-upper .bt-name {
-  top: auto;
-  bottom: calc(100% + 2px);
-}
-.board-host .bt-left .bt-name,
-.board-host .bt-right .bt-name {
-  max-width: 15cqw;
+.board-host .bt-flank-right .bt-name,
+.board-host .bt-flank-left .bt-name {
+  max-width: 12cqw;
   top: 50%;
   translate: 0 -50%;
   left: calc(100% + 3px);
 }
-.board-host .bt-left .bt-name {
+.board-host .bt-flank-right .bt-name {
   left: auto;
   right: calc(100% + 3px);
 }
@@ -172,16 +137,18 @@
   filter: drop-shadow(0 1px 1px #1f0b00);
   pointer-events: none;
 }
-.board-host .bt-right .bt-leader {
+.board-host .bt-flank-right .bt-leader {
   left: 100%;
   translate: -38% -48%;
   rotate: -22deg;
 }
-.board-host :is(.bt-left, .bt-right) .bt-leader {
-  top: -30%;
-  left: 50%;
-  translate: -50% -70%;
-  rotate: 12deg;
+.board-host .bt-front .bt-leader {
+  top: 30%;
+  left: 0;
+  translate: -90% -50%;
+}
+.board-host :is(.bt-flank-left, .bt-flank-right) .bt-leader {
+  top: -23%;
 }
 .board-host .bt-token {
   position: absolute;
@@ -244,7 +211,7 @@
   filter: drop-shadow(0 0 2px #120b05);
 }
 .board-host .bt-frame[data-phase='ritual'] {
-  background-image: url('../art/council/shrine.png');
+  background-image: url('../art/council/shrine.webp');
 }
 .board-host .bt-cup {
   position: absolute;
@@ -281,10 +248,16 @@
   display: block;
   pointer-events: none;
 }
-@container (max-width: 440px) {
-  .board-host .bt-seat:not(.bt-you) .bt-name {
-    display: none;
+@container (max-width: 640px) {
+  .board-host .bt-name {
+    line-height: 1.35;
+    font-size: 10px;
   }
+}
+@container (max-width: 440px) {
+  /* The roster below still shows full names alongside the seat numbers. */
+  .board-host .bt-name {display: none}
+  .board-host .bt-you {outline: 2px solid #97fff0}
 }
 @media (prefers-reduced-motion: no-preference) {
   .board-host .bt-cup {

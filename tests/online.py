@@ -11,12 +11,19 @@ timeout = 20_000
 
 def enter(page, action, name=None, code=None):
     page.goto(base_url + '/', wait_until='domcontentloaded')
-    page.click('#start')
     page.click('#' + action)
+    if code:
+        assert not page.locator('#entry #name').count()
+        page.fill('#entry #code', code.lower())
+        if action == 'join':
+            page.click('#entry #enter')
+            expect(page.locator('.invited')).to_contain_text(code)
     if name:
         page.fill('#entry #name', name)
-    if code:
-        page.fill('#entry #code', code)
+        assert not page.locator('#entry #code').count()
+    if action == 'create':
+        page.click('#appearance [data-delta="1"]')
+        expect(page.locator('#appearance')).to_contain_text('เวสเปอร์')
     with page.expect_response('**/api/' + action) as entry:
         page.click('#entry #enter')
     assert entry.value.ok, (action, entry.value.status)
@@ -86,6 +93,7 @@ def play(browser):
                                    '#guess, [data-target]').count()
 
     room = enter(players[0], 'create', 'ผู้เล่น 1')
+    assert room['players'][0]['avatar'] == 3
     code = room['code']
     assert room['me'] == room['host'] == 0 and re.fullmatch('[A-Z2-9]{6}', code)
     for i, page in enumerate(players[1:], 1):
@@ -170,7 +178,7 @@ def play(browser):
             i = players.index(page)
             page.click('#offer')
             assert page.locator('#curse').count() == int(roles[i] in ('shadow', 'assassin'))
-            if number == 0 and i == 0:
+            if number == 0 and seat == 0:
                 page.evaluate("window.dispatchEvent(new Event('pagehide'))")
                 assert not page.locator('#bless, #curse').count()
                 page.click('#offer')
@@ -206,7 +214,6 @@ def play(browser):
         players[0].click('.ward-action')
     assert response.value.json()['profile']['avatar'] == 1
     players[0].reload()
-    players[0].click('#start')
     expect(players[0].locator('#profile')).to_contain_text('บราม')
     players[0].click('#dress')
     expect(players[0].locator('[data-hero="1"]')).to_have_attribute('aria-pressed', 'true')

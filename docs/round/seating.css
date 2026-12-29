@@ -49,44 +49,27 @@
 }
 
 @container (max-width: 450px) {
-  #stage[data-count='10'] .seat:is(:nth-child(2), :nth-child(5)) strong {
-    top: calc(50% + var(--disc) / 2 + 5px);
+  #stage[data-count='10'] .seat[data-far] strong {top:calc(50% + var(--disc) / 2 + 6px)}
+  #stage[data-count='10'] .seat:is([data-far='2'], [data-far='4']) strong {
+    top: calc(50% + var(--disc) / 2 + 32px);
   }
-  #stage[data-count='10'] .seat:is(:nth-child(3), :nth-child(4)) strong {
-    top: calc(50% + var(--disc) / 2 + 30px);
-  }
-  #stage[data-count='10'] .seat:nth-child(3) strong {
-    margin-left: -2cqw;
-  }
-  #stage[data-count='10'] .seat:nth-child(4) strong {
-    margin-left: 2cqw;
-  }
-  #stage[data-count='10'] .seat:nth-child(5) strong {
-    margin-left: -2.5cqw;
-  }
+  #stage[data-count='10'] .seat[data-far='2'] strong {margin-left: 2cqw}
+  #stage[data-count='10'] .seat[data-far='5'] strong {margin-left: -2cqw}
 }
-@container (max-width: 318px) {
-  #stage[data-count='10'] .seat:nth-child(5) strong {
-    margin-left: -4cqw;
-  }
-}
-@container (max-width: 285px) {
-  #stage[data-count='5'] .seat:nth-child(2) strong {
-    margin-left: 3.8cqw;
-  }
-  #stage[data-count='5'] .seat:nth-child(3) strong {
-    margin-left: 1cqw;
-  }
-  #stage[data-count]:not([data-count='5']) .socket:empty::before {
-    font-size: 17px;
-  }
+@container (max-width: 340px) {
+  #stage:is([data-count='6'],[data-count='8']) .seat[data-far='4'] strong {margin-left: 1.3cqw}
+  #stage[data-count='10'] .seat[data-far='6'] strong {margin-left: 0.8cqw}
+  #stage[data-count='10'] .seat[data-far='5'] strong {margin-left: -2.5cqw}
+  #stage[data-count='5'] .seat {--disc: 24px}
+  #stage[data-count='5'] .seat strong {min-width:0; margin-left:0}
+  #stage[data-count] .socket:empty::before {font-size: 17px}
 }
 /* The stage isolates the scenery, empty table and individual sprites. */
 #ensemble {
   position: absolute;
   inset: 0;
   isolation: isolate;
-  background: url('../art/council/layers/terrace.png') center/cover;
+  background: url('../art/council/layers/terrace.webp') center/cover;
   pointer-events: none;
 }
 #ensemble .tabletop {
@@ -96,23 +79,7 @@
   left: -3%;
   width: 106%;
   height: 70%;
-  background: url('../art/council/layers/table.png') center/100% 100% no-repeat;
-}
-.court {
-  background-image: url('../art/council/layers/court.png');
-}
-.chairs {
-  background-image: url('../art/council/layers/chairs.png');
-}
-.actor {
-  position: absolute;
-  background-repeat: no-repeat;
-  filter: drop-shadow(0 0.45cqw 0.38cqw #280d1444);
-}
-#stage:is([data-count='6'], [data-count='7']) .actor.chairs,
-.actor.bram,
-.actor.neva {
-  z-index: 2;
+  background: url('../art/council/layers/table.webp') center/100% 100% no-repeat;
 }
 #seats .seat[data-flank][data-side] strong {
   left: 50%;
@@ -131,12 +98,6 @@
   right: calc(50% + var(--disc) / 2 + 1px);
 }
 
-.actor.chosen {
-  filter: drop-shadow(0 0 0.45cqw #ffe5a6) brightness(1.08);
-}
-.portrait:is(.court, .chairs) {
-  background-color: #3c4c65;
-}
 @container (max-width: 360px) {
   #stage:is([data-count='7'], [data-count='9']) .seat:is([data-far='2'], [data-far='4']) strong {
     top: calc(50% + var(--disc) / 2 + 29px);
@@ -145,7 +106,7 @@
 
 @container (max-width: 300px) {
   #stage:is([data-count='6'], [data-count='8']) .seat[data-far='3'] strong {
-    margin-left: -1.4cqw;
+    margin-left: 0;
   }
 }
 .seat .faceHit {

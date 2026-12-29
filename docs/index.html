@@ -9,12 +9,15 @@
 <link rel="stylesheet" href="/round/map.css">
 <link rel="stylesheet" href="/online/avalon.css">
 <link rel="stylesheet" href="/online/wardrobe.css">
+<link rel="stylesheet" href="/round/cast.css">
 <link rel="stylesheet" href="/online/board.css">
 <link rel="stylesheet" href="/online/room.css">
 <link rel="stylesheet" href="/online/invite.css">
 <link rel="stylesheet" href="/round/medals.css">
+<link rel="stylesheet" href="/online/home.css">
+<link rel="stylesheet" href="/round/sound.css">
 </head>
-<body data-page="title">
+<body data-page="lobby">
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <defs>
   <linearGradient id="metal" x2="0" y2="1">
@@ -56,25 +59,31 @@
 <div class="edge" aria-hidden="true"><svg><use href="#corner"/></svg><svg><use href="#corner"/></svg><svg><use href="#corner"/></svg><svg><use href="#corner"/></svg></div>
 <div id="tools"><button id="sound" class="round" aria-label="ปิดเสียง"></button><button id="screen" class="round" aria-label="เต็มจอ"></button></div>
 <main>
-  <section id="title" class="page">
+  <section id="lobby" class="page" aria-label="หน้าหลัก">
+    <div class="lake-light" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <button id="dress"><span id="profile">ตัวละครของฉัน</span><svg class="icon" aria-hidden="true"><use href="#armor"/></svg></button>
     <div class="title-art">
       <svg class="crest" aria-hidden="true"><use href="#crest"/></svg>
       <h1 lang="en">AVALON</h1>
       <div class="subtitle">สภาแห่งจอกศักดิ์สิทธิ์</div>
     </div>
-    <div class="play-cta"><button id="start" class="gold"><span>เข้าสู่สภา</span></button><small>เกมบลัฟสำหรับ 5–10 คน</small></div>
-  </section>
-  <section id="lobby" class="page" hidden>
-    <div class="menu">
-      <svg class="crest" aria-hidden="true"><use href="#crest"/></svg>
-      <h1>ท้องพระโรง</h1>
-      <div id="profile"></div>
-      <button id="create" class="gold"><span>สร้างห้อง</span></button>
-      <button id="join" class="outline"></button>
-      <button id="watch" class="outline"></button>
-      <div class="shelf"><button id="dress"></button><button id="missions"></button><button id="help"></button></div>
-      <a id="practice" href="/round/">ฝึกเล่นกับบอต <b>›</b></a>
-    </div>
+    <nav class="gate" aria-label="เล่นกับเพื่อน">
+      <p>เกมจับโกหก <span>✦</span> 5–10 คน</p>
+      <button id="create" class="gate-action">
+        <i class="relic fort" aria-hidden="true"></i>
+        <span><b>สร้างห้อง</b><small>เปิดโต๊ะแล้วชวนเพื่อน</small></span>
+      </button>
+      <button id="join" class="gate-action">
+        <i class="relic key" aria-hidden="true"></i>
+        <span><b>เข้าร่วมห้อง</b><small>ใช้รหัส 6 ตัวจากเพื่อน</small></span>
+      </button>
+    </nav>
+    <nav class="home-links" aria-label="เมนูอื่น">
+      <a id="practice" href="/round/"><i class="relic swords" aria-hidden="true"></i>ฝึกกับบอต</a>
+      <button id="help"><i class="relic tome" aria-hidden="true"></i>วิธีเล่น</button>
+      <button id="missions"><i class="relic prize" aria-hidden="true"></i>ภารกิจ</button>
+      <button id="watch"><i class="relic display" aria-hidden="true"></i>เปิดจอกลาง</button>
+    </nav>
   </section>
   <section id="collection" class="page" hidden></section>
   <section id="room" class="page" hidden>
@@ -104,6 +113,7 @@
   <div id="detail"></div>
   <div id="notice" role="alert"></div>
 </dialog>
+<audio id="musicTrack" data-council="/round/council.mp3" preload="none" src="/round/moonlit.mp3"></audio>
 <script src="/round/sound.js"></script>
 <script src="/round/cards.js"></script>
 <script src="/round/coins.js"></script>

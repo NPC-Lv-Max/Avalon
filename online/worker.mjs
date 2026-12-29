@@ -20,7 +20,7 @@ export default {
     if (req.headers.get('content-type')?.split(';')[0] !== 'application/json')
       return reply({error:'รูปแบบคำขอไม่ถูกต้อง'},415);
     const route = url.pathname.slice(5);
-    const slow = ['create','join'].includes(route);
+    const slow = ['create','join','lookup'].includes(route);
     const ip = req.headers.get('cf-connecting-ip');
     const bucket = ip + ':' + slow;
     const minute = Math.floor(Date.now()/60000);

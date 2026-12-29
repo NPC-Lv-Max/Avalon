@@ -22,74 +22,34 @@ const extraRules = {
   oberon: 'คุณกับโจรคนอื่นไม่รู้จักกัน แต่เมอร์ลินยังเห็นว่าคุณเป็นโจร',
 };
 let extras = [];
-const fiveClips = [
-  '0 0,18% 0,19% 43%,23% 78%,0 78%',
-  '18% 0,36.5% 0,36.5% 49%,19.5% 49%',
-  '36.5% 0,63% 0,63% 47%,36.5% 47%',
-  '63% 0,82% 0,82% 51%,63% 51%',
-  '82% 0,100% 0,100% 85%,79% 85%,79% 55%,82% 51%',
-];
-const portraits = document.createElement('style');
-document.head.append(portraits);
 function arrange(n) {
-  const layout = Seating.layout(n);
+  const layout = Seating.practice(n);
   ({ names, anchors, heads } = layout);
-  const { actors } = layout;
   stage.dataset.count = n;
-  $('#council').hidden = n !== 5;
-  $('#wideCouncil').hidden = n !== 10;
   const ensemble = $('#ensemble');
-  ensemble.replaceChildren();
-  ensemble.hidden = !actors.length;
   ensemble.setAttribute('aria-label', 'สภา ' + n + ' คน เอลดันอยู่ทางซ้าย');
-  if (!ensemble.hidden) {
-    const table = document.createElement('div');
-    table.className = 'tabletop';
-    ensemble.append(table);
-  }
-  cast = actors.map(({ key, style, sheet }, i) => {
-    const actor = document.createElement('div');
-    actor.dataset.seat = i;
-    actor.className = 'actor ' + sheet + ' ' + key;
-    actor.style.cssText = style;
-    ensemble.append(actor);
-    return { element: actor, sheet };
-  });
-  const picture = n === 5 ? $('#council') : $('#wideCouncil');
-  portraits.textContent =
-    (cast.length ? '' : '.portrait{background-image:url("' + picture.src + '")}') +
-    layout.portraits.map((style, i) => '.portrait.p' + i + '{' + style + '}').join('');
+  const table = document.createElement('div');
+  table.className = 'tabletop';
+  cast = layout.avatars.map((avatar, i) => Seating.figure(layout, i, avatar));
+  ensemble.replaceChildren(...cast, table);
   $('#seats').replaceChildren();
-  $('#poses').replaceChildren();
   seats = anchors.map(([x, y], i) => {
     const el = document.createElement('button');
     el.className = 'seat';
-    if (n === 10 && (i === 0 || i >= 5)) el.dataset.side = x < 50 ? 'left' : 'right';
-    if (cast.length) {
-      const { side, flank } = actors[i];
-      if (flank) el.dataset.flank = '';
-      if (side) el.dataset.side = side;
-      else el.dataset.far = i;
-    }
+    const { side, flank } = layout.actors[i];
+    if (flank) el.dataset.flank = '';
+    if (side) el.dataset.side = side;
+    else el.dataset.far = i;
     el.style.left = x + '%';
     el.style.top = y + '%';
     el.innerHTML = '<span class="socket"></span><strong></strong>';
-    if (cast.length) {
-      // Give touch browsers an explicit target at the face, so they do
-      // not snap a tap to another player's nearby button.
-      const face = document.createElement('span');
-      face.className = 'faceHit';
-      face.style.left = 'calc(50% + ' + (heads[i][0] - x) + 'cqw)';
-      face.style.top = 'calc(50% + ' + ((heads[i][1] - y) * 941) / 1672 + 'cqw)';
-      el.append(face);
-    }
+    const face = document.createElement('span');
+    face.className = 'faceHit';
+    face.style.left = 'calc(50% + ' + (heads[i][0] - x) + 'cqw)';
+    face.style.top = 'calc(50% + ' + ((heads[i][1] - y) * 941) / 1672 + 'cqw)';
+    el.append(face);
     el.onclick = () => lock(() => toggleSeat(i));
     $('#seats').append(el);
-    if (n === 5) {
-      const layer = document.createElement('div');
-      layer.style.clipPath = 'polygon(' + fiveClips[i] + ')';
-      $('#poses').append(layer);
-    }
     return el;
   });
 }
@@ -100,8 +60,13 @@ const scoreLine = () => {
   const { good, bad } = R.score(game);
   return 'ฝ่ายอัศวิน ' + good + ' · ฝ่ายโจร ' + bad;
 };
-const portrait = (i) =>
-  '<span class="portrait p' + i + (cast[i] ? ' ' + cast[i].sheet : '') + '" aria-hidden="true"></span>';
+function portrait(i) {
+  const figure = cast[i];
+  const extra = figure.classList.contains('bt-envoy') ? ' bt-envoy' : '';
+  const column = figure.style.getPropertyValue('--col');
+  const row = figure.style.getPropertyValue('--row');
+  return `<span class="portrait" aria-hidden="true"><span class="bt-actor${extra}" style="--col:${column};--row:${row}"></span></span>`;
+}
 const icon = (id) =>
   '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#' + id + '"/></svg>';
 const quotes = (details = false) =>
@@ -133,7 +98,6 @@ const R = RoundRules,
 let game,
   busy = false,
   speed = 1,
-  sound = true,
   toastTimer,
   activeDrag;
 const duration = (ms) => (reduced() ? 0 : ms / speed);
@@ -193,9 +157,7 @@ function phase(key, step) {
   $('#private').hidden = !game.seen;
   $('#log').hidden = !game.seen;
   const atShrine = step > 2 && (key !== 'finish' || stage.classList.contains('away'));
-  $('#council').setAttribute('aria-hidden', atShrine || names.length > 5);
-  $('#wideCouncil').setAttribute('aria-hidden', atShrine || names.length !== 10);
-  $('#ensemble').setAttribute('aria-hidden', atShrine || !cast.length);
+  $('#ensemble').setAttribute('aria-hidden', atShrine);
   $('#sanctuary').setAttribute('aria-hidden', !atShrine);
 }
 function pop(heading, html) {
@@ -242,8 +204,7 @@ stage.addEventListener('click', (e) => {
   if (i >= 0) lock(() => toggleSeat(i));
 });
 function highlightSeat(i, on) {
-  cast[i]?.element.classList.toggle('chosen', on);
-  if (names.length === 5) $('#poses').children[i].classList.toggle('chosen', on);
+  cast[i].classList.toggle('bt-lit', on);
 }
 function drawSeats(showVotes = false) {
   seats.forEach((seat, i) => {
@@ -259,6 +220,8 @@ function drawSeats(showVotes = false) {
         names[i] +
         (showVotes ? (game.votes[i] ? ' เห็นชอบ' : ' คัดค้าน') : on ? ' อยู่ในทีม' : ''),
     );
+    cast[i].classList.toggle('bt-speaking', pick && game.leader === i);
+    cast[i].classList.toggle('bt-greet', showVotes);
     highlightSeat(i, on);
     socket(i).innerHTML = showVotes ? Coins.face(game.votes[i] ? 'yes' : 'no') : on ? Coins.face('team') : '';
     seat.querySelector('strong').textContent = i === 0 ? 'คุณ' : names[i];
@@ -271,7 +234,7 @@ function setLeader(i) {
   const sword = $('#sword');
   sword.hidden = false;
   sword.style.left = anchors[i][0] + (i === 4 ? -10 : i === 0 ? 10 : 6) + '%';
-  sword.style.top = anchors[i][1] + (i === 4 || i === 0 ? 9 : 11) + '%';
+  sword.style.top = anchors[i][1] + (i === 4 || i === 0 ? -11 : 11) + '%';
 }
 function motion(el, frames, ms) {
   return el
@@ -1134,8 +1097,6 @@ document.addEventListener(
   },
   { passive: false },
 );
-document.addEventListener('pointerdown', () => SFX.unlock(), true);
-document.addEventListener('keydown', () => SFX.unlock(), true);
 $('#mapOpen').onclick = () => {
   if (busy || activeDrag) return toast('รอให้จบจังหวะนี้ก่อน');
   QuestMap.open(pop);
@@ -1237,17 +1198,7 @@ $('#speed').onclick = () => {
   $('#speed').textContent = speed + '×';
   $('#speed').setAttribute('aria-pressed', speed > 1);
 };
-$('#sound').onclick = () => {
-  sound = !sound;
-  SFX.setEnabled(sound);
-  $('#sound').setAttribute('aria-pressed', sound);
-  $('#sound').setAttribute('aria-label', sound ? 'ปิดเสียง' : 'เปิดเสียง');
-  $('#sound').title = $('#sound').getAttribute('aria-label');
-  if (sound) {
-    SFX.unlock();
-    SFX.play('coin', 0.6);
-  }
-};
+SFX.mount();
 function guide() {
   const sections = [
     [
