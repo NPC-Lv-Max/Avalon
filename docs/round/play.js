@@ -42,6 +42,9 @@ function arrange(n) {
     else el.dataset.far = i;
     el.style.left = x + '%';
     el.style.top = y + '%';
+    const [nx, ny] = layout.labels[i];
+    el.style.setProperty('--name-x', (nx - x) + 'cqw');
+    el.style.setProperty('--name-y', (ny - y) * 941 / 1672 + 'cqw');
     el.innerHTML = '<span class="socket"></span><strong></strong>';
     const face = document.createElement('span');
     face.className = 'faceHit';
@@ -212,7 +215,7 @@ function drawSeats(showVotes = false) {
       pick = game.phase === 'nominate';
     seat.disabled = !pick;
     seat.className = 'seat' + (on ? ' selected' : '') + (pick ? ' pickable' : '');
-    seat.classList.toggle('leader', game.seen && game.leader === i && game.phase !== 'role');
+    seat.classList.toggle('leader', Boolean(game.seen) && game.leader === i && game.phase !== 'role');
     seat.setAttribute('aria-pressed', on);
     seat.setAttribute(
       'aria-label',

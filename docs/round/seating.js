@@ -81,10 +81,17 @@ window.Seating = (() => {
     }[n];
     table.avatars = avatars;
     table.names = avatars.map(Collection.name);
-    // Practice shows the full names by the coin and a tray in the foreground.
-    table.actors.forEach(({ side, flank }, i) => {
-      if (flank) table.anchors[i] = [side === 'left' ? 11 : 89, 55];
-      else if (side) table.anchors[i] = [side === 'left' ? 23 : 77, 85];
+    // Keep the name in the sky above its portrait, independent of the coin.
+    table.labels = table.actors.map(({ side, flank }, i) => {
+      const [x, base, width] = table.positions[i];
+      const size = flank ? 17 : side ? width : Math.min(width, 15.6);
+      table.positions[i][2] = size;
+      table.heads[i][1] = base - size * 1.2;
+      if (flank) table.anchors[i] = [side === 'left' ? 19 : 81, 70];
+      else if (side) table.anchors[i] = [side === 'left' ? 25 : 75, 83];
+      if (side) return [side === 'left' ? 10 : 90, flank ? 29 : n >= 8 ? 56 : 34];
+      const spread = n === 10 ? 1.24 : 1.1;
+      return [50 + (x - 50) * spread, 11 + 7 * ((x - 50) / 30) ** 2];
     });
     return table;
   }

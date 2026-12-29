@@ -10,13 +10,6 @@
 #stage[data-count]:not([data-count='5']) .socket {
   position: relative;
 }
-#stage[data-count]:not([data-count='5']) .seat strong {
-  margin: 0;
-  min-width: 0;
-  font-size: clamp(11px, 2.1cqw, 16px);
-  line-height: 1.45;
-  padding: 0.05em 0.28em;
-}
 #stage[data-count]:not([data-count='5']) .seat[data-vote] .socket::after {
   font-size: clamp(10px, 1.6cqw, 14px);
   width: 1.2em;
@@ -36,32 +29,8 @@
   filter: drop-shadow(0 1px 2px #1a0e03);
 }
 
-/* Place outer labels away from the crowded middle and the coin tray. */
-#seats .seat[data-side] strong {
-  top: 50%;
-  left: auto;
-  right: calc(50% + var(--disc) / 2 + 3px);
-  translate: 0 -50%;
-}
-#seats .seat[data-side='right'] strong {
-  left: calc(50% + var(--disc) / 2 + 3px);
-  right: auto;
-}
-
-@container (max-width: 450px) {
-  #stage[data-count='10'] .seat[data-far] strong {top:calc(50% + var(--disc) / 2 + 6px)}
-  #stage[data-count='10'] .seat:is([data-far='2'], [data-far='4']) strong {
-    top: calc(50% + var(--disc) / 2 + 32px);
-  }
-  #stage[data-count='10'] .seat[data-far='2'] strong {margin-left: 2cqw}
-  #stage[data-count='10'] .seat[data-far='5'] strong {margin-left: -2cqw}
-}
 @container (max-width: 340px) {
-  #stage:is([data-count='6'],[data-count='8']) .seat[data-far='4'] strong {margin-left: 1.3cqw}
-  #stage[data-count='10'] .seat[data-far='6'] strong {margin-left: 0.8cqw}
-  #stage[data-count='10'] .seat[data-far='5'] strong {margin-left: -2.5cqw}
   #stage[data-count='5'] .seat {--disc: 24px}
-  #stage[data-count='5'] .seat strong {min-width:0; margin-left:0}
   #stage[data-count] .socket:empty::before {font-size: 17px}
 }
 /* The stage isolates the scenery, empty table and individual sprites. */
@@ -81,13 +50,6 @@
   height: 70%;
   background: url('../art/council/layers/table.webp') center/100% 100% no-repeat;
 }
-#seats .seat[data-flank][data-side] strong {
-  left: 50%;
-  translate: -50% 0;
-  right: auto;
-  top: auto;
-  bottom: calc(50% + var(--disc) / 2 + 3px);
-}
 #stage #seats .seat.leader[data-flank]::before {
   bottom: 50%;
   left: calc(50% + var(--disc) / 2 + 1px);
@@ -98,17 +60,6 @@
   right: calc(50% + var(--disc) / 2 + 1px);
 }
 
-@container (max-width: 360px) {
-  #stage:is([data-count='7'], [data-count='9']) .seat:is([data-far='2'], [data-far='4']) strong {
-    top: calc(50% + var(--disc) / 2 + 29px);
-  }
-}
-
-@container (max-width: 300px) {
-  #stage:is([data-count='6'], [data-count='8']) .seat[data-far='3'] strong {
-    margin-left: 0;
-  }
-}
 .seat .faceHit {
   position: absolute;
   width: 8.5cqw;
@@ -131,4 +82,16 @@
 }
 [data-phase='finish'] .lastStand #center .blade {
   width: 3.1cqw;
+}
+
+#stage #seats .seat strong {
+  left: calc(50% + var(--name-x));
+  top: calc(50% + var(--name-y));
+  translate: -50% -50%;
+  min-width: 0;
+  margin: 0;
+  padding: .06em .22em;
+  line-height: 1.3;
+  font-size: clamp(10px, 2.85cqw, 16px);
+  white-space: nowrap;
 }
