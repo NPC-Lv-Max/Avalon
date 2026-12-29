@@ -141,6 +141,9 @@ def play(browser):
         state = command(page, 'dialog #ack', 'ack')
         assert state['me'] == seats[i] and 'roles' not in state['game']
         roles.append(state['game']['private']['role'])
+        if i == 0:
+            expect(monitor.locator('#responses')).to_contain_text('รับทราบแล้ว 1 จาก 5')
+            expect(page.locator('.cue')).to_have_text('รอเพื่อน')
     assert sorted(roles) == ['assassin', 'knight', 'knight', 'mage', 'shadow']
 
     for number, size in enumerate([2, 3, 2]):
@@ -148,11 +151,21 @@ def play(browser):
         leader = by_seat[number]
         for seat in range(size):
             leader.click(f'button.bt-seat[data-seat="{seat}"]')
+        expect(leader.locator('.company [data-recall]')).to_have_count(size)
+        if number == 0:
+            leader.click('[data-recall="0"]')
+            expect(leader.locator('#propose')).to_be_disabled()
+            leader.click('button.bt-seat[data-seat="0"]')
         command(leader, '#propose', 'propose')
         phase('vote')
         for i, page in enumerate(players):
             state = command(page, '#yes', 'vote')
             if number == i == 0:
+                expect(monitor.locator('#responses')).to_contain_text('ลงมติแล้ว 1 จาก 5')
+                expect(players[1].locator('#responses .full')).to_have_count(1)
+                expect(players[1].locator('.cue')).to_have_text('ตาคุณ')
+                expect(monitor.locator('.company .miniature')).to_have_count(2)
+                assert not monitor.locator('.bt-ballot').count()
                 # An interrupted voter keeps their seat, clues and sealed vote.
                 before = state['game']['private']
                 assert before['submitted'] and before['role'] == roles[0]
@@ -183,6 +196,9 @@ def play(browser):
                 assert not page.locator('#bless, #curse').count()
                 page.click('#offer')
             command(page, '#bless', 'card')
+            if number == seat == 0:
+                expect(monitor.locator('#responses')).to_contain_text('ส่งไพ่แล้ว 1 จาก 2')
+                expect(monitor.locator('.bt-cup')).to_have_attribute('data-sealed', '1')
 
     phase('mark')
     for i, page in enumerate(players):

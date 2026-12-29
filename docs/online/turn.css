@@ -1,0 +1,226 @@
+/* Public score, your next action and sealed responses. */
+#controls {
+  --portrait-size: clamp(36px, 3.5vw, 58px);
+  --turn-gap: clamp(12px, 2.1svh, 22px);
+  overflow-wrap: anywhere;
+}
+#controls #score {
+  background: linear-gradient(90deg,transparent,#092035a6 26%,#09192896 74%,transparent);
+  gap: clamp(9px,1.5vw,24px);
+  margin-bottom: var(--turn-gap);
+}
+#score .side,
+#score .jewels,
+#turn .overline,
+#turn .cue,
+.captain,
+.company,
+.response-marks {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#score .side {
+  flex: 1;
+  gap: 4px;
+  justify-content: flex-end;
+}
+#score .side:last-child {justify-content: flex-start}
+#score .side .jewels {
+  gap: 6px;
+  color: inherit;
+  flex-direction: row-reverse;
+}
+#score .side:last-child .jewels {flex-direction: row}
+#score .jewels i {
+  border: 1px solid;
+  color: inherit;
+  width: 9px;
+  height: 9px;
+  opacity: .52;
+  transform: rotate(45deg);
+}
+#score .jewels .filled {
+  opacity: 1;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor, inset 1px 1px #fffa;
+}
+#turn .overline {
+  gap: 12px;
+  color: #e8d4ac;
+  line-height: 1.4;
+}
+#turn .cue {
+  gap: 9px;
+  font-size: .95em;
+  color: #c4dbf5;
+  padding-right: 12px;
+  border-right: 1px solid #cdbc925c;
+}
+#turn .cue::before {
+  content: '';
+  width: .52em;
+  height: .52em;
+  border: 1px solid;
+  transform: rotate(45deg);
+}
+#turn .active {color: #ffda86}
+#turn .active::before {
+  background: linear-gradient(115deg,#fffdda,#edaf38);
+  box-shadow: 0 0 10px #eab857;
+}
+#turn h1 {line-height: 1.35; text-wrap: balance}
+#turn p {text-wrap: pretty}
+#turn .actions,
+#controls #recap,
+.captain,
+.company,
+#responses:not(:empty) {
+  margin-top: var(--turn-gap);
+}
+#controls #recap {padding-top: calc(var(--turn-gap) * .65)}
+#turn .choice.coin span {width: clamp(66px,min(7.5vw,12svh),107px); margin-bottom: 4px}
+.captain {
+  gap: .6em;
+  font-size: 20px;
+  color: var(--gold);
+}
+.captain .ward-face,
+.company .ward-face {font-size: var(--portrait-size)}
+.company {align-items: start; gap: 3px}
+.company > * {
+  width: min(20%,86px);
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--ivory);
+  padding: 0;
+}
+.company .miniature {position: relative; line-height: 0}
+.company small {
+  max-width: 100%;
+  font-size: 14px;
+  line-height: 1.34;
+  overflow-wrap: anywhere;
+}
+.company .miniature b {
+  position: absolute;
+  right: -5px;
+  bottom: -2px;
+  border-radius: 100%;
+  border: 1px solid #e8cd8b;
+  color: var(--ivory);
+  background: var(--blue);
+  min-width: 1.52em;
+  font: bold 12px/1.35 Georgia,serif;
+  box-shadow: 0 1px 4px #060c15;
+}
+.company button:is(:hover,:focus-visible) .miniature b {
+  color: transparent;
+  background: #762d31;
+}
+.company button:is(:hover,:focus-visible) b::after {
+  content: '×';
+  position: absolute;
+  inset: 0;
+  color: var(--ivory);
+  font: 16px/1 Georgia;
+}
+.company .space i {
+  display: grid;
+  place-items: center;
+  width: var(--portrait-size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px dashed #b49e74;
+  font: 20px Georgia,serif;
+  color: #f1dca8d6;
+  background: #04102077;
+}
+#responses:not(:empty), .drawProgress {
+  display: flex;
+  gap: 9px 15px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  font-size: 15px;
+  color: #f4dfb3;
+}
+.response-marks {
+  gap: 5px;
+  padding: 4px 0;
+}
+.response-marks i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid #ae915b;
+  background: #091628;
+}
+.response-marks .full {
+  border-color: #ffe6a7;
+  background: radial-gradient(circle at 35% 28%,#fff2b4,#d69838 62%,#8d5918);
+  box-shadow: 0 0 7px #ffc76257;
+}
+#presence:not(:empty), #drawingPresence:not(:empty) {
+  margin-top: 8px;
+  color: #ffbc9a;
+  font-size: 15px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .response-marks .full {animation: received .42s ease-out}
+  @keyframes received {
+    from {transform: translateY(-5px);opacity: .4}
+    55% {box-shadow: 0 0 11px #ffc762; transform: translateY(1px)}
+  }
+  #turn .active::before {animation: invite-turn 1s ease-out 2}
+  @keyframes invite-turn {
+    50% {box-shadow: 0 0 15px 3px #ffc7628f}
+  }
+}
+@media (max-width:880px), (max-height:620px) {
+  #controls {--turn-gap: 10px; --portrait-size: 34px}
+  #turn .overline {font-size: 14px}
+  .company small {font-size: 13px}
+  #score .jewels i {width: 7px; height: 7px}
+  #score .side .jewels {gap: 5px}
+  #turn .actions {gap: 10px 35px}
+  .captain {font-size: 17px}
+}
+@media (max-width:365px), (max-height:540px) {
+  #controls {--turn-gap: 7px; --portrait-size: 31px}
+  #score .side {gap: 0}
+  .company {gap: 1px}
+  .company small {font-size: 12px}
+  #turn .actions {gap: 6px 24px}
+  #turn h1 {font-size: 22px; margin: 3px auto}
+  #responses:not(:empty), .drawProgress {gap: 4px 10px; font-size: 14px}
+  .response-marks {gap: 4px}
+  .response-marks i {width: 8px; height: 8px}
+  #turn .choice.coin span {width: 55px}
+}
+@media (max-height:540px) and (orientation:landscape) {
+  #score .side .jewels {display: none}
+  #controls {align-self: start}
+}
+
+.bt-cup::before {
+  content: '';
+  position: absolute;
+  inset: -29% -26% 37%;
+  background: radial-gradient(ellipse, #92fff5ba 0%, #5cd6f87d 27%, transparent 69%);
+  opacity: var(--charge, 0);
+  z-index: -1;
+  pointer-events: none;
+}
+.sealed-offering {
+  position: absolute;
+  left: 45.5%;
+  top: 12%;
+  width: 9%;
+  aspect-ratio: 2/3;
+  filter: drop-shadow(0 0 6px #fff5bd);
+  pointer-events: none;
+}
+.sealed-offering svg {width: 100%; height: 100%}

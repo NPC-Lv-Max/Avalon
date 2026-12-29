@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="/round/cast.css">
 <link rel="stylesheet" href="/online/board.css">
 <link rel="stylesheet" href="/online/room.css">
+<link rel="stylesheet" href="/online/turn.css">
 <link rel="stylesheet" href="/online/invite.css">
 <link rel="stylesheet" href="/round/medals.css">
 <link rel="stylesheet" href="/online/home.css">
@@ -100,7 +101,13 @@
         <div class="board-host"></div>
         <div id="roster"></div>
       </div>
-      <div id="controls"><div id="score"></div><div id="turn"></div><div id="recap"></div></div>
+      <div id="controls">
+        <div id="score"></div>
+        <div id="turn"></div>
+        <div id="responses" role="status" aria-atomic="true"></div>
+        <div id="presence" role="status"></div>
+        <div id="recap"></div>
+      </div>
     </div>
   </section>
 </main>

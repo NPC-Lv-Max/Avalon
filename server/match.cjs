@@ -59,6 +59,9 @@ class Match {
       }
       return structuredClone(state);
     }
+    // Publish the number of replies only. Names, order and answers stay private.
+    if (this.#phase === 'deal' || this.#phase === 'vote' || this.#phase === 'ritual')
+      state.received = this.#pending.size;
     if (seat !== null) {
       this.#checkSeat(seat);
       const role = g.players[seat];

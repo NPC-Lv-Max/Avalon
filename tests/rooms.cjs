@@ -131,6 +131,7 @@ test('HTTP snapshots isolate five players, the monitor and a reconnected player'
   await send(4, 'pick', { step: 1, card: 3 });
   const publicState = await watch();
   assert.equal(publicState.game.phase, 'deal');
+  assert.equal(publicState.game.received, 0);
   const seats = await Promise.all(clients.map(async (_, i) => (await sync(i)).state.me));
   assert.deepEqual([...seats].sort(), [0, 1, 2, 3, 4]);
   assert.notEqual(seats[0], 0);
@@ -165,8 +166,9 @@ test('HTTP snapshots isolate five players, the monitor and a reconnected player'
   await send(wrongClient, 'propose', { step: 3, seat: 0, team: [0, 1] }, 409);
   await send(leaderClient, 'propose', { step: 3, team: [0, 1] });
   const voting = await watch();
+  assert.equal(voting.game.received, 0);
   await send(1, 'vote', { step: 4, yes: false });
-  assert.deepEqual(await watch(), voting);
+  assert.deepEqual(await watch(), { ...voting, game: { ...voting.game, received: 1 } });
   assert.equal((await sync(0)).state.game.private.submitted, false);
 
   const before = await sync(1);
@@ -175,16 +177,18 @@ test('HTTP snapshots isolate five players, the monitor and a reconnected player'
   guest.ticket = rejoined.ticket;
   assert.notEqual(guest.ticket, old.ticket);
   assert.deepEqual(rejoined.state, before.state);
+  assert.equal(rejoined.state.game.received, 1);
   assert.equal(rejoined.state.game.private.submitted, true);
   await post('sync', { code }, old, 403);
   await send(1, 'vote', { step: 4, yes: true }, 409);
   for (const i of [0, 2, 3, 4]) await send(i, 'vote', { step: 4, yes: true });
   const ritual = await watch();
+  assert.equal(ritual.game.received, 0);
   assert.equal(ritual.game.history[0].votes.filter(Boolean).length,4);
   const outsider = clientAt(2);
   await send(outsider, 'card', { step: 5, seat: 1, card: 'bless' }, 409);
   await send(clientAt(1), 'card', { step: 5, card: 'bless' });
-  assert.deepEqual(await watch(), ritual);
+  assert.deepEqual(await watch(), { ...ritual, game: { ...ritual.game, received: 1 } });
   await send(clientAt(0), 'card', { step: 5, card: 'bless' });
   assert.deepEqual((await watch()).game.missions, [{ team: [0, 1], leader: 0, success: true, curses: 0 }]);
 });

@@ -137,6 +137,8 @@
     for (const sel of [
       '#turn',
       '#score',
+      '#responses',
+      '#presence',
       '#recap',
       '#mapOpen',
       '#roomInfo',
@@ -693,9 +695,108 @@
     const art = tag === 'coin' ? Coins.face(symbol) : Cards.art(symbol);
     return `<button class="choice ${tag}" id="${id}"><span>${art}</span>${label}</button>`;
   }
-  function turn(title, hint, buttons = '', kicker = '') {
+  function teamPreview(team, size, editable) {
+    const cells = Array.from({ length: size }, (_, slot) => {
+      const seat = team[slot];
+      if (seat == null) return '<span class="space" aria-hidden="true"><i>+</i></span>';
+      const label = name(seat);
+      const face = `<span class="miniature">${avatar(seat)}<b>${seat + 1}</b></span>`;
+      const caption = seat === state.me ? 'คุณ' : label;
+      const tag = editable ? 'button' : 'span';
+      const attr = editable ? ` data-recall="${seat}"` : '';
+      const title = (editable ? 'เรียกเหรียญคืนจาก ' : '') + (seat + 1) + ' · ' + label;
+      return `<${tag}${attr} title="${title}" aria-label="${title}">${face}<small>${caption}</small></${tag}>`;
+    });
+    return `<div class="company" role="group" aria-label="ทีมภารกิจ ${team.length} จาก ${size} คน">${cells.join('')}</div>`;
+  }
+  function turn(title, hint, buttons = '', kicker = '', members = '') {
+    const { game: g, me } = state;
+    // A shared screen, including the final guess, must never hint at the assassin's seat.
+    const active = !monitor() && (
+      (g.phase === 'nominate' && me === g.leader) ||
+      (['vote', 'deal'].includes(g.phase) && !g.private.submitted) ||
+      (g.phase === 'ritual' && g.team.includes(me) && !g.private.submitted)
+    );
+    const cue = active ? 'ตาคุณ' : monitor() ? 'จอกลาง' : 'รอเพื่อน';
+    const tag = ['mark', 'finish'].includes(g.phase) ? '' :
+      `<strong class="cue${active ? ' active' : ''}">${cue}</strong>`;
     $('#turn').innerHTML =
-      `<div class="overline">${kicker}</div><h1>${title}</h1><p>${hint}</p><div class="actions">${buttons}</div>`;
+      `<div class="overline">${tag}${kicker}</div>
+       <h1 aria-live="polite">${title}</h1>${hint ? '<p>' + hint + '</p>' : ''}${members}
+       <div class="actions">${buttons}</div>`;
+    $('#turn').querySelectorAll('[data-recall]').forEach(btn => {
+      btn.onclick = () => toggle(Number(btn.dataset.recall));
+    });
+  }
+  // Only the number received is public. The counters have no association with seat order.
+  // Keep the buttons and any open private dialog intact on every background poll.
+  function updateMeter(node, label, received, total) {
+    const key = [label, received, total].join('/');
+    if (node.dataset.meter === key && node.childElementCount) return;
+    node.dataset.meter = key;
+    let marks = node.querySelector('.response-marks');
+    if (!marks || marks.childElementCount !== total) {
+      node.innerHTML = '<span class="response-text"></span>' +
+        '<span class="response-marks" aria-hidden="true">' + '<i></i>'.repeat(total) + '</span>';
+      marks = node.lastElementChild;
+    }
+    node.firstElementChild.textContent = `${label} ${received} จาก ${total}`;
+    [...marks.children].forEach((el, i) => el.classList.toggle('full', i < received));
+  }
+  // Every spectator sees the same card back arrive from above the altar.
+  // Never start a flight at a player's seat or replay old cards on reconnection.
+  function illuminateCup(cup, received, ownCard) {
+    if (!cup || !Number.isInteger(received)) return;
+    const before = Number(cup.dataset.sealed);
+    if (before === received) return;
+    cup.dataset.sealed = received;
+    cup.style.setProperty('--charge', received / state.game.team.length);
+    if (!(received > before) || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!ownCard) {
+      const card = document.createElement('div');
+      card.className = 'sealed-offering';
+      card.setAttribute('aria-hidden', 'true');
+      card.innerHTML = Cards.art('back');
+      cup.before(card);
+      const fall = card.animate([
+        { opacity: 0, transform: 'translateY(-55%) rotate(-16deg)' },
+        { opacity: 1, transform: 'translateY(-18%) rotate(-6deg)', offset: .34 },
+        { opacity: 1, transform: 'translateY(32%) rotate(4deg) scale(.9)', offset: .76 },
+        { opacity: 0, transform: 'translateY(84%) scale(.4)' },
+      ], { duration: 740, easing: 'ease-in' });
+      fall.finished.then(() => card.remove(), () => card.remove());
+    }
+    cup.animate([
+      { filter: 'drop-shadow(0 0 1px #fff5c8)' },
+      { filter: 'drop-shadow(0 0 15px #ffe8a0) brightness(1.32)', offset: .32 },
+      { filter: 'drop-shadow(0 2px 7px #28112188)' },
+    ], { duration: 580, delay: ownCard ? 0 : 570 });
+  }
+  function updateWaiting(oldGame) {
+    const { players, game: g } = state;
+    if (g.phase === 'ritual') {
+      const justSent = g.private?.submitted && !oldGame?.private?.submitted;
+      illuminateCup(mainBoard.querySelector('.bt-cup'), g.received, justSent);
+    }
+    const meter = $('#responses');
+    const label = { deal: 'รับทราบแล้ว', vote: 'ลงมติแล้ว', ritual: 'ส่งไพ่แล้ว' }[g.phase];
+    if (label && Number.isInteger(g.received)) {
+      updateMeter(meter, label, g.received, g.phase === 'ritual' ? g.team.length : players.length);
+    } else meter.replaceChildren();
+    const note = g.phase === 'draw' ? $('#drawingPresence') : $('#presence');
+    const absent = players.filter((p, i) => !p.online &&
+      (g.phase === 'nominate' ? i === g.leader : g.phase !== 'ritual' || g.team.includes(i)));
+    const warning = !absent.length || ['finish', 'mark'].includes(g.phase) ? '' :
+      g.phase === 'nominate' ? 'ผู้นำขาดการเชื่อมต่อ · รอกลับเข้าห้อง' :
+      `${absent.length} คนขาดการเชื่อมต่อ · กลับมาได้ด้วยลิงก์เดิม`;
+    if (note.textContent !== warning) note.textContent = warning;
+  }
+  function scoreLine(good, bad) {
+    const jewels = count => '<span class="jewels" aria-hidden="true">' +
+      [1, 2, 3].map(n => n <= count ? '<i class="filled"></i>' : '<i></i>').join('') + '</span>';
+    return `<span class="side">อัศวิน <b>${good}</b>${jewels(good)}</span>
+      <i aria-hidden="true">✦</i>
+      <span class="side">${jewels(bad)}<b>${bad}</b> โจร</span>`;
   }
   function showUnlocks(won) {
     const earned = (item) =>
@@ -774,7 +875,7 @@
               `<button data-pick="${i}" style="--i:${i}"><span>${Cards.art('back')}</span><b></b></button>`,
           )
           .join('')}</div>
-        <div class="drawProgress" role="status"></div>`;
+        <div class="drawProgress" role="status"></div><div id="drawingPresence" role="status"></div>`;
       table.querySelectorAll('[data-pick]').forEach(
         (btn) =>
           (btn.onclick = async () => {
@@ -789,7 +890,7 @@
       : pick == null
         ? 'หยิบไพ่ของคุณ 1 ใบ'
         : 'คุณหยิบไพ่แล้ว';
-    table.querySelector('.drawProgress').textContent = `หยิบแล้ว ${g.taken.length} จาก ${n} คน`;
+    updateMeter(table.querySelector('.drawProgress'), 'หยิบไพ่แล้ว', g.taken.length, n);
     table.querySelectorAll('[data-pick]').forEach((btn, i) => {
       const mine = pick === i,
         taken = g.taken.includes(i);
@@ -817,7 +918,7 @@
     on('#mapOpen', () => QuestMap.open(pop));
     Board.render(mainBoard, state, draft, toggle);
     roster();
-    $('#score').innerHTML = `<span>อัศวิน <b>${good}</b></span><i>✦</i><span><b>${bad}</b> โจร</span>`;
+    $('#score').innerHTML = scoreLine(good, bad);
     const mission = g.missions.at(-1),
       ballot = g.history.at(-1);
     $('#recap').innerHTML =
@@ -831,21 +932,23 @@
     const stage = `ด่าน ${g.missions.length + 1} · ทีม ${g.requiredSize} คน`;
     switch (g.phase) {
       case 'deal':
-        if (monitor()) turn('แจกไพ่ลับ', 'รอผู้เล่นทุกคนดูไพ่บนอุปกรณ์ของตัวเอง', '', 'จอมอนิเตอร์');
+        if (monitor()) turn('เปิดไพ่ลับ', 'ดูไพ่บนอุปกรณ์ของตัวเอง แล้วกดรับทราบ', '', 'เริ่มประชุม');
         else if (priv.submitted)
-          turn('รับไพ่แล้ว', 'รอทุกคนเปิดดูไพ่ลับ', secondary('showRole', 'ดูไพ่อีกครั้ง', 'cardsIcon'));
+          turn('รับไพ่แล้ว', 'เริ่มจัดทีมเมื่อทุกคนกดรับทราบ', secondary('showRole', 'ดูไพ่อีกครั้ง', 'cardsIcon'), 'เริ่มประชุม');
         else turn('เปิดไพ่ของคุณ', 'ดูคนเดียวแล้วกดรับทราบ', primary('showRole', 'ดูไพ่ลับ'), 'เริ่มประชุม');
         on('#showRole', showRole);
         break;
       case 'nominate':
-        if (!picking) turn(name(g.leader) + ' กำลังจัดทีม', 'รอผู้นำเสนอทีม แล้วทุกคนลงมติ', '', '' + stage);
+        if (!picking) turn('ผู้นำกำลังจัดทีม', 'เมื่อเสนอทีมแล้ว ทุกคนจะได้ลงมติ', '', stage,
+          `<div class="captain">${avatar(g.leader)}<span>${g.leader + 1} · ${name(g.leader)}</span></div>`);
         else {
           const left = g.requiredSize - draft.length;
           turn(
             left ? 'เลือกอีก ' + left + ' คน' : 'พร้อมเสนอทีม',
-            draft.length ? teamNames(draft) : 'โยนเหรียญหรือแตะที่นั่ง เลือกตัวเองได้',
+            draft.length ? 'แตะรูปในทีมเพื่อเรียกเหรียญคืน' : 'โยนเหรียญหรือแตะที่นั่ง เลือกตัวเองได้',
             primary('propose', 'เสนอทีม', left > 0),
             stage,
+            teamPreview(draft, g.requiredSize, true),
           );
           on('#propose', () => command('propose', { team: draft.slice() }));
         }
@@ -853,11 +956,12 @@
       case 'vote':
         turn(
           monitor() ? 'สภากำลังลงมติ' : priv.submitted ? 'ลงมติแล้ว' : 'รับรองทีมนี้ไหม',
-          teamNames(g.team),
+          !priv || priv.submitted ? 'เปิดผลพร้อมกันเมื่อลงมติครบ' : '',
           !priv || priv.submitted
-            ? 'รอเปิดมติพร้อมกัน'
+            ? ''
             : choice('yes', 'yes', 'เห็นชอบ') + choice('no', 'no', 'คัดค้าน'),
           stage,
+          teamPreview(g.team, g.team.length, false),
         );
         for (const yes of [true, false])
           on(yes ? '#yes' : '#no', () => {
@@ -869,9 +973,10 @@
         if (!g.team.includes(me) || priv.submitted)
           turn(
             priv?.submitted ? 'ส่งไพ่แล้ว' : 'กำลังทำภารกิจ',
-            teamNames(g.team),
-            'เปิดผลเมื่อส่งไพ่ครบ',
+            'เปิดผลรวมเมื่อทีมส่งไพ่ครบ',
+            '',
             stage,
+            teamPreview(g.team, g.team.length, false),
           );
         else {
           turn(
@@ -971,6 +1076,7 @@
     )
       play();
     else if (JSON.stringify(old.players) !== JSON.stringify(state.players)) roster();
+    if (next === 'game') updateWaiting(old?.game);
     if (modal.dataset.kind === 'chat') chatList();
     else if (!switched && state.chat.length && JSON.stringify(state.chat) !== JSON.stringify(old.chat)) {
       unread++;

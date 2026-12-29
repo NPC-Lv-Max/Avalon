@@ -126,6 +126,14 @@
 .board-host .bt-you .bt-name {
   background: #0b5155;
 }
+.board-host .bt-hand {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.board-host .bt-seat.bt-receive {
+  z-index: 4;
+}
 .board-host .bt-leader {
   position: absolute;
   left: 0%;
@@ -154,7 +162,7 @@
   position: absolute;
   inset: 0;
 }
-.board-host .bt-selected .bt-number {
+.board-host :is(.bt-selected, .bt-vote) .bt-number {
   position: absolute;
   z-index: 1;
   right: -12%;
@@ -169,6 +177,46 @@
   border: 1px solid #ffecb9;
   border-radius: 50%;
   font-size: max(11px, 0.68em);
+}
+.board-host .bt-ballot {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  pointer-events: none;
+  animation: bt-votes 1.8s 1.7s both;
+}
+.board-host .bt-vote {
+  position: absolute;
+  translate: -50% -50%;
+  width: var(--token-size);
+  aspect-ratio: 1;
+  font: 600 clamp(12px, 2.4cqw, 24px)/1 Georgia, serif;
+  filter: drop-shadow(0 2px 3px #250d0699);
+}
+.board-host .bt-vote svg {
+  animation: bt-open-vote .34s 1.7s ease-out both;
+}
+/* The shrine has no seats. Keep public votes in seat order below the cup. */
+.board-host [data-phase='ritual'] .bt-ballot {
+  display: flex;
+  gap: 1.6cqw;
+  inset: auto 0 4%;
+  justify-content: center;
+  padding: 1.1cqw 0;
+  background: linear-gradient(90deg, transparent, #0b192dda 17% 83%, transparent);
+}
+.board-host [data-phase='ritual'] .bt-vote {
+  position: relative;
+  translate: none;
+  width: clamp(22px, 6.5cqw, 62px);
+}
+@keyframes bt-votes {
+  0%, 100% { opacity: 0 }
+  10%, 87% { opacity: 1 }
+}
+@keyframes bt-open-vote {
+  from { transform: perspective(370px) rotateY(-93deg) translateY(15%) }
+  72% { transform: perspective(370px) rotateY(9deg) translateY(-4%) }
 }
 .board-host .bt-selected .bt-name {
   color: #281503;

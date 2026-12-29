@@ -55,7 +55,10 @@ window.Board = (() => {
     hit.style.top = 'calc(50% + ' + ((fy - y) * 941) / 1672 + 'cqw)';
     element(seat, 'bt-number', 'span').textContent = index + 1;
     element(seat, 'bt-name', 'span').textContent = isYou ? 'คุณ' : name;
-    if (leader) element(seat, 'bt-leader', 'span').innerHTML = Relics.sword;
+    if (leader) {
+      const hand = element(seat, 'bt-hand', 'span');
+      element(hand, 'bt-leader', 'span').innerHTML = Relics.sword;
+    }
     return seat;
   }
 
@@ -101,6 +104,7 @@ window.Board = (() => {
 
   function updateTeam(scene, selected) {
     const { seats, cast, coin } = scene;
+    if (selected.length) scene.endReveal?.();
     seats.forEach((seat, i) => {
       const chosen = selected.includes(i);
       if (coin) seat.setAttribute('aria-pressed', chosen);
@@ -122,26 +126,88 @@ window.Board = (() => {
     if (coin) coin.classList.toggle('bt-empty', selected.length >= scene.size);
   }
 
-  function render(root, { players, me, game }, draft, toggle) {
+  // The result medal starts leaving the centre at 1.53s. Let the new leader
+  // act immediately, even if that means cutting the celebration short.
+  function reveal(scene, previous, game, count) {
+    if (!previous || scene.step !== previous.step + 1 || scene.epoch !== previous.epoch ||
+        document.hidden || reduced()) return;
+    const { frame, seats, anchors, leader } = scene;
+    const ballot = previous.phase === 'vote' && scene.ballots === previous.ballots + 1
+      ? game.history.at(-1) : null;
+    const complete = ballot?.open && ballot.votes?.length === count &&
+      ballot.votes.every(v => typeof v === 'boolean');
+    const handoff = scene.phase === 'nominate' && previous.leader !== leader &&
+      (previous.phase === 'ritual' || complete);
+    let coins, flight;
+    if (complete) {
+      coins = element(frame, 'bt-ballot');
+      coins.setAttribute('aria-hidden', 'true');
+      ballot.votes.forEach((yes, i) => {
+        const disc = element(coins, 'bt-vote', 'span');
+        if (seats) place(disc, anchors[i]);
+        disc.innerHTML = Coins.face(yes ? 'yes' : 'no');
+        element(disc, 'bt-number', 'span').textContent = i + 1;
+      });
+    }
+    if (handoff) {
+      const seat = seats[leader];
+      const [ax, ay] = anchors[previous.leader];
+      const [bx, by] = anchors[leader];
+      const dx = ax - bx, dy = (ay - by) * 941 / 1672;
+      seat.classList.add('bt-receive');
+      flight = seat.querySelector('.bt-hand').animate([
+        { transform: `translate(${dx}cqw,${dy}cqw) rotate(-18deg)`, opacity: 0 },
+        { opacity: 1, offset: .1 },
+        { transform: `translate(${dx * .5}cqw,${dy * .5 - 7}cqw) rotate(12deg) scale(1.2)`, offset: .5 },
+        { transform: 'none', opacity: 1 },
+      ], { delay: 1850, duration: 690, easing: 'ease-in-out', fill: 'backwards' });
+    }
+    if (!coins && !flight) return;
+    const end = () => {
+      if (!scene.endReveal) return;
+      scene.endReveal = null;
+      coins?.remove();
+      flight?.cancel();
+      seats?.[leader]?.classList.remove('bt-receive');
+      frame.removeEventListener('pointerdown', end);
+      document.removeEventListener('visibilitychange', end);
+    };
+    scene.endReveal = end;
+    frame.addEventListener('pointerdown', end);
+    document.addEventListener('visibilitychange', end);
+    if (coins) {
+      const onFinish = e => { if (e.target === coins) end(); };
+      coins.addEventListener('animationend', onFinish);
+      coins.addEventListener('animationcancel', onFinish);
+    } else flight.onfinish = end;
+  }
+
+  function render(root, { players, me, game, epoch }, draft, toggle) {
     const { phase, leader, team, requiredSize, mark } = game;
     const canChoose = phase === 'nominate' && leader === me && Number.isInteger(me);
     const selected = canChoose ? draft : phase === 'vote' ? team : [];
     // Preserve focus, captured pointers and animations on chat/presence updates.
-    const key = JSON.stringify([phase, game.step, leader, me, mark, players.map((p) => [p.name,p.avatar])]);
+    const key = JSON.stringify([epoch, phase, game.step, leader, me, mark, players.map((p) => [p.name,p.avatar])]);
     let scene = scenes.get(root);
     if (scene?.key === key && root.contains(scene.frame)) {
       scene.toggle = toggle;
       if (scene.seats) updateTeam(scene, selected);
       return;
     }
+    const previous = scene && root.contains(scene.frame) ? scene : null;
+    scene?.endReveal?.();
     root.replaceChildren();
     const frame = element(root, 'bt-frame');
     frame.dataset.count = players.length;
     frame.dataset.phase = phase;
-    scene = { frame, key, toggle, size: requiredSize };
+    scene = {
+      frame, key, toggle, size: requiredSize,
+      step: game.step, phase, epoch, leader, ballots: game.history?.length,
+    };
     scenes.set(root, scene);
     if (phase === 'ritual') {
       element(frame, 'bt-cup').innerHTML = Relics.cup;
+      reveal(scene, previous, game, players.length);
       return;
     }
     const layout = Seating.layout(players.length);
@@ -162,6 +228,8 @@ window.Board = (() => {
     });
     if (canChoose) enableToss(scene);
     updateTeam(scene, selected);
+    scene.anchors = layout.anchors;
+    reveal(scene, previous, game, players.length);
     if (phase === 'deal') {
       const deck = element(frame, 'bt-deck');
       const card = element(deck, 'bt-card');

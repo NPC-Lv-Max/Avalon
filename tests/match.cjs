@@ -27,6 +27,10 @@ function perspective(m, roles) {
     'step',
     'outcome',
   ];
+  if (['deal', 'vote', 'ritual'].includes(pub.phase)) {
+    visible.push('received');
+    assert.equal(pub.received, 0);
+  }
   if (pub.phase === 'finish') {
     visible.push('roles', 'mark');
     assert.deepEqual(pub.roles, roles);
@@ -40,17 +44,14 @@ function perspective(m, roles) {
     assert.deepEqual(own, expected);
   }
 }
-// A partial submission must be invisible even when the observer disconnects
-// and requests a new snapshot. Only the submitter can see their submitted bit.
+// Everyone sees one more reply, only the submitter gets the acknowledgement.
 function partial(m, i, type, fields, n) {
   const all = [null, ...seats(n)];
-  const before = all.map((seat) => m.view(seat));
+  const expected = all.map((seat) => m.view(seat));
   send(m, i, type, fields);
-  before[i + 1].private.submitted = true;
-  assert.deepEqual(
-    all.map((seat) => m.view(seat)),
-    before,
-  );
+  for (const view of expected) view.received++;
+  expected[i + 1].private.submitted = true;
+  assert.deepEqual(all.map((seat) => m.view(seat)), expected);
   reject(m, i, { type, step: publicView(m).step, ...fields });
 }
 
@@ -162,6 +163,7 @@ function nominate(m, team) {
   assert.equal(phase, 'nominate');
   send(m, leader, 'propose', { team });
   assert.equal(publicView(m).phase, 'vote');
+  assert.equal(publicView(m).received, 0);
   assert.equal(publicView(m).step, step + 1);
   assert.deepEqual(publicView(m).team, team);
 }
@@ -222,6 +224,32 @@ function quest(m, roles, sabotage = false) {
   assert.deepEqual(after.missions.at(-1), { leader, team, success: !sabotage, curses: +sabotage });
   perspective(m, roles);
   if (after.phase === 'nominate') assert.equal(after.leader, (leader + 1) % n);
+}
+
+// Two equal-sized inboxes must have identical public snapshots even when the
+// choices and senders differ. Restoring a room must preserve this boundary.
+{
+  const { m, roles } = deal(5);
+  const assassin = roles.indexOf('assassin');
+  const knight = roles.indexOf('knight');
+  const outsider = roles.indexOf('mage');
+  const restore = () => Match.restore(JSON.parse(JSON.stringify(m.snapshot())));
+  function compare(type, a, b) {
+    const other = restore();
+    send(other, knight, type, a);
+    send(m, assassin, type, b);
+    const resumed = restore();
+    assert.equal(publicView(resumed).received, 1);
+    assert.deepEqual(publicView(resumed), publicView(other));
+    assert.deepEqual(resumed.view(outsider), other.view(outsider));
+    assert.deepEqual(resumed.view(assassin), m.view(assassin));
+    assert.equal(resumed.view(assassin).private.submitted, true);
+  }
+  nominate(m, [assassin, knight]);
+  compare('vote', { yes: true }, { yes: false });
+  for (const i of seats(5)) if (i !== assassin) send(m, i, 'vote', { yes: true });
+  assert.equal(publicView(m).received, 0);
+  compare('card', { card: 'bless' }, { card: 'curse' });
 }
 
 for (let n = 5; n <= 10; n++) {
